@@ -1,0 +1,39 @@
+#5 - Fix LaTeX Editor — Preview, AI, Icon & Settings
+What & Why
+Several issues are making the LaTeX editor broken or incomplete: the preview always errors, the AI panel never responds, the app icon looks generic, and there's no way to personalise the experience. This task fixes all of it.
+
+Done looks like
+Compiling a document renders correctly in the Preview pane — no "HtmlGenerator is not defined" error
+Sending a message to the AI panel streams back a response from Azure OpenAI
+The LaTeX editor has a polished, distinctive app icon (not the generic FileCode2)
+A Settings panel is accessible from the editor header, containing:
+Profile section: display name, profile picture (upload or URL), email (read-only)
+Appearance section: editor theme (dark / light / high-contrast), accent colour picker, font size slider for the code editor
+AI section: shows which AI model is active (read-only, for information)
+Settings are persisted in localStorage so they survive page reload
+The documents list page also reflects any icon/branding change for consistency
+Out of scope
+Backend user profile storage (localStorage only for this task)
+Changing the AI model or prompt
+Any changes to the PDF export, share, or collaboration features
+Steps
+Fix HtmlGenerator reference — In artifacts/noversa-latex/src/pages/editor.tsx inside the compilePreview function, change new HtmlGenerator({ hyphenate: false }) to new latexjs.HtmlGenerator({ hyphenate: false }). This is a one-line fix that makes the preview work correctly.
+
+Store Azure OpenAI secrets — Use the environment-secrets skill to set three environment variables scoped to the LaTeX editor:
+
+LATEX_AZURE_OPENAI_ENDPOINT = https://opusnoversa-resource.services.ai.azure.com/openai/v1/responses
+LATEX_AZURE_OPENAI_API_KEY = the key the user provided (treat as sensitive — never log or expose it)
+LATEX_AZURE_OPENAI_DEPLOYMENT_NAME = gpt-4o
+Update the LaTeX AI route for Azure — In artifacts/api-server/src/routes/latex.ts, update the /api/latex/ai handler to read LATEX_AZURE_OPENAI_ENDPOINT, LATEX_AZURE_OPENAI_API_KEY, and LATEX_AZURE_OPENAI_DEPLOYMENT_NAME. Construct the OpenAI client using the Azure base URL and the deployment name as the model. Remove any fallback to the generic AI_INTEGRATIONS_OPENAI_* vars — the LaTeX editor should only use its own dedicated credentials.
+
+Replace the app icon — Swap the FileCode2 Lucide icon used in both the documents header and the editor header for a more distinctive, professional icon. A good choice is a custom SVG monogram or a Sigma / FlaskConical icon from Lucide that better represents a scientific document editor. Apply consistently in documents.tsx and editor.tsx.
+
+Build the Settings panel — Add a Settings slide-over panel (using the existing Sheet component) in the editor toolbar. The panel has three sections:
+
+Profile: avatar display (from localStorage URL or initials fallback), display name input, email read-only field
+Appearance: toggle between Dark / Light / High-Contrast editor theme (applies to Monaco and the overall page background), accent colour selector (indigo/violet/emerald/rose presets), and a font-size slider (12–20px) for the code editor
+AI: a read-only badge showing "Azure OpenAI — gpt-4o" so the user knows what's active All settings are saved to localStorage under a noversa-latex-settings key and applied on mount.
+Relevant files
+artifacts/noversa-latex/src/pages/editor.tsx
+artifacts/noversa-latex/src/pages/documents.tsx
+artifacts/api-server/src/routes/latex.ts:114-167

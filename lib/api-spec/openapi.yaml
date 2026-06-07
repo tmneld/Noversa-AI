@@ -1,0 +1,3213 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: AI PDF Assistant Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: latex
+    description: LaTeX document editor
+  - name: auth
+    description: Authentication operations
+  - name: files
+    description: File upload and management
+  - name: shares
+    description: File sharing operations
+  - name: jobs
+    description: PDF processing jobs
+  - name: openai
+    description: OpenAI AI chat, image, and audio operations
+  - name: orgs
+    description: Organization management
+  - name: teams
+    description: Team management within organizations
+  - name: invites
+    description: Invite management
+  - name: dashboard
+    description: Analytics dashboard endpoints
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordBody"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files:
+    get:
+      operationId: listFiles
+      tags: [files]
+      summary: List user files
+      responses:
+        "200":
+          description: List of files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserFile"
+    post:
+      operationId: uploadFile
+      tags: [files]
+      summary: Upload a file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                teamId:
+                  type: integer
+                  description: Optional team to associate the file with
+              required:
+                - file
+      responses:
+        "201":
+          description: File uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserFile"
+        "400":
+          description: Invalid file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/search:
+    get:
+      operationId: searchFiles
+      tags: [files]
+      summary: Search inside file contents (full-text)
+      description: Returns files whose extracted text matches the query, with highlighted snippets. Respects ownership and team membership.
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 25, minimum: 1, maximum: 100 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0, minimum: 0 }
+      responses:
+        "200":
+          description: Matching files with snippets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileSearchResponse"
+        "400":
+          description: Missing or invalid query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/zip:
+    post:
+      operationId: downloadFilesZip
+      tags: [files]
+      summary: Stream a ZIP archive of the selected files
+      description: |
+        Streams a ZIP containing every file in `ids` that the caller can read
+        (personal files where they are the owner, or team files where they are
+        a member). Inaccessible/missing ids are silently skipped. The archive
+        is built and streamed on the fly — no temp file is created server-side.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkFileIdsBody"
+      responses:
+        "200":
+          description: ZIP stream
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Missing or empty id list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: No accessible files in the requested set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/bulk-delete:
+    post:
+      operationId: bulkDeleteFiles
+      tags: [files]
+      summary: Delete multiple files in one call
+      description: |
+        Deletes every file in `ids` the caller is allowed to delete (personal
+        files they own, or team files where they are uploader or team lead).
+        Returns counts so the UI can show an accurate result toast.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkFileIdsBody"
+      responses:
+        "200":
+          description: Bulk delete result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteResult"
+
+  /files/bulk-update:
+    post:
+      operationId: bulkUpdateFiles
+      tags: [files]
+      summary: Bulk-update tags on multiple files
+      description: |
+        Apply tag changes to every file in `ids` the caller owns. `addTags`
+        unions with existing tags, `removeTags` filters them out, `setTags`
+        replaces the array entirely. At least one operation is required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkUpdateBody"
+      responses:
+        "200":
+          description: Bulk update result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkUpdateResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /folders:
+    get:
+      operationId: listFolders
+      tags: [files]
+      summary: List folders for the current user
+      responses:
+        "200":
+          description: List of folders
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Folder" }
+    post:
+      operationId: createFolder
+      tags: [files]
+      summary: Create a folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateFolderBody" }
+      responses:
+        "201":
+          description: Folder created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Folder" }
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /folders/{id}:
+    patch:
+      operationId: updateFolder
+      tags: [files]
+      summary: Rename or recolor a folder
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateFolderBody" }
+      responses:
+        "200":
+          description: Updated folder
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Folder" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+    delete:
+      operationId: deleteFolder
+      tags: [files]
+      summary: Delete a folder (files inside are detached, not deleted)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204": { description: Deleted }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /files/bulk-move:
+    post:
+      operationId: bulkMoveFiles
+      tags: [files]
+      summary: Move multiple files into (or out of) a folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BulkMoveBody" }
+      responses:
+        "200":
+          description: Bulk move result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BulkMoveResult" }
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /files/reindex:
+    post:
+      operationId: reindexFiles
+      tags: [files]
+      summary: Trigger background re-indexing of the caller's files
+      description: Queues background text extraction for all files of the current user that are not yet indexed. Returns immediately with the count queued.
+      responses:
+        "200":
+          description: Reindex queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  queued: { type: integer }
+                required: [queued]
+
+  /files/{id}:
+    get:
+      operationId: getFile
+      tags: [files]
+      summary: Get file info
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: File info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserFile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateFile
+      tags: [files]
+      summary: Update file display name and/or tags
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFileBody"
+      responses:
+        "200":
+          description: Updated file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserFile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteFile
+      tags: [files]
+      summary: Delete a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/{id}/annotations:
+    get:
+      operationId: listFileAnnotations
+      tags: [files]
+      summary: List annotations for a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of annotations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FileAnnotation"
+        "403":
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: File not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createFileAnnotation
+      tags: [files]
+      summary: Create an annotation on a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAnnotationBody"
+      responses:
+        "201":
+          description: Annotation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileAnnotation"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: File not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /annotations/{id}:
+    patch:
+      operationId: updateAnnotation
+      tags: [files]
+      summary: Update an annotation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAnnotationBody"
+      responses:
+        "200":
+          description: Updated annotation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileAnnotation"
+        "403":
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Annotation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAnnotation
+      tags: [files]
+      summary: Delete an annotation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Annotation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/{id}/download:
+    get:
+      operationId: downloadFile
+      tags: [files]
+      summary: Download a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: File stream
+          content:
+            application/octet-stream: {}
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/shared-with-me:
+    get:
+      operationId: getSharedWithMe
+      tags: [shares]
+      summary: List files shared directly with the current user (includes unread count)
+      responses:
+        "200":
+          description: Shared files and unread count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SharedWithMeResponse"
+
+  /files/shared-with-me/mark-seen:
+    post:
+      operationId: markSharedWithMeSeen
+      tags: [shares]
+      summary: Mark all unread direct shares as seen for the current user
+      responses:
+        "200":
+          description: Number of shares marked as seen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkSeenResponse"
+
+  /files/shared-with-me/{shareId}/mark-seen:
+    post:
+      operationId: markShareSeen
+      tags: [shares]
+      summary: Mark a specific direct share as seen for the current user
+      parameters:
+        - name: shareId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share marked as seen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkSeenResponse"
+        "404":
+          description: Share not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/{id}/shares:
+    get:
+      operationId: getFileShares
+      tags: [shares]
+      summary: Get current share settings for a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileShareSettings"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createFileShare
+      tags: [shares]
+      summary: Create or update share settings for a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFileShareBody"
+      responses:
+        "200":
+          description: Updated share settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileShareSettings"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /files/{id}/shares/{shareId}:
+    delete:
+      operationId: deleteFileShare
+      tags: [shares]
+      summary: Remove a specific share entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: shareId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /share/{token}:
+    get:
+      operationId: getPublicShare
+      tags: [shares]
+      summary: Resolve a public share token and download the file
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: password
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File stream
+          content:
+            application/octet-stream: {}
+        "401":
+          description: Password required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Wrong password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "410":
+          description: Share link has expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: List user jobs
+      responses:
+        "200":
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+    post:
+      operationId: createJob
+      tags: [jobs]
+      summary: Create a PDF processing job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateJobBody"
+      responses:
+        "201":
+          description: Job created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Get job status and result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /openai/conversations:
+    get:
+      operationId: listOpenaiConversations
+      tags: [openai]
+      summary: List all conversations
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiConversation"
+    post:
+      operationId: createOpenaiConversation
+      tags: [openai]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOpenaiConversationBody"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversation"
+
+  /openai/conversations/{id}:
+    get:
+      operationId: getOpenaiConversation
+      tags: [openai]
+      summary: Get conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversationWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    patch:
+      operationId: updateOpenaiConversation
+      tags: [openai]
+      summary: Update a conversation (e.g. rename title)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOpenaiConversationBody"
+      responses:
+        "200":
+          description: Updated conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversation"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    delete:
+      operationId: deleteOpenaiConversation
+      tags: [openai]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+
+  /openai/conversations/{id}/messages:
+    get:
+      operationId: listOpenaiMessages
+      tags: [openai]
+      summary: List messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiMessage"
+    post:
+      operationId: sendOpenaiMessage
+      tags: [openai]
+      summary: Send a text message and receive a streaming text response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendOpenaiMessageBody"
+      responses:
+        "200":
+          description: SSE stream of assistant text chunks
+          content:
+            text/event-stream: {}
+
+  /openai/generate-image:
+    post:
+      operationId: generateOpenaiImage
+      tags: [openai]
+      summary: Generate an image from a text prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateOpenaiImageBody"
+      responses:
+        "200":
+          description: Generated image data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateOpenaiImageResponse"
+
+  /orgs:
+    post:
+      operationId: createOrg
+      tags: [orgs]
+      summary: Create an organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrgBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgWithRole"
+    get:
+      operationId: listOrgs
+      tags: [orgs]
+      summary: List organizations the current user belongs to
+      responses:
+        "200":
+          description: List of orgs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrgWithRole"
+
+  /orgs/{id}:
+    get:
+      operationId: getOrg
+      tags: [orgs]
+      summary: Get an organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Organization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgWithRole"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateOrg
+      tags: [orgs]
+      summary: Update an organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrgBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+    delete:
+      operationId: deleteOrg
+      tags: [orgs]
+      summary: Delete an organization (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /orgs/{id}/members:
+    post:
+      operationId: addOrgMember
+      tags: [orgs]
+      summary: Add a user to the organization directly by email
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddOrgMemberBody"
+      responses:
+        "201":
+          description: Member added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgMembership"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already a member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      operationId: listOrgMembers
+      tags: [orgs]
+      summary: List members of an organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrgMember"
+
+  /orgs/{id}/members/{userId}:
+    patch:
+      operationId: updateOrgMember
+      tags: [orgs]
+      summary: Update a member's role
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMemberRoleBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgMembership"
+    delete:
+      operationId: removeOrgMember
+      tags: [orgs]
+      summary: Remove a member from the organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  /orgs/{id}/teams:
+    post:
+      operationId: createOrgTeam
+      tags: [teams]
+      summary: Create a team within an organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTeamBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+    get:
+      operationId: listOrgTeams
+      tags: [teams]
+      summary: List teams in an organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Team"
+
+  /orgs/{id}/my-teams:
+    get:
+      operationId: listMyOrgTeams
+      tags: [teams]
+      summary: List teams within an org that the current user belongs to
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Teams the current user is a member of
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Team"
+        "404":
+          description: Org not found or no membership
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orgs/{id}/teams/{teamId}:
+    get:
+      operationId: getOrgTeam
+      tags: [teams]
+      summary: Get a team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateOrgTeam
+      tags: [teams]
+      summary: Update a team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTeamBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+    delete:
+      operationId: deleteOrgTeam
+      tags: [teams]
+      summary: Delete a team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /orgs/{id}/teams/{teamId}/members:
+    get:
+      operationId: listOrgTeamMembers
+      tags: [teams]
+      summary: List members of a team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamMember"
+    post:
+      operationId: addOrgTeamMember
+      tags: [teams]
+      summary: Add a member to a team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddTeamMemberBody"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMembership"
+
+  /orgs/{id}/teams/{teamId}/members/{userId}:
+    delete:
+      operationId: removeOrgTeamMember
+      tags: [teams]
+      summary: Remove a member from a team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  /teams/{teamId}/files:
+    get:
+      operationId: listTeamFiles
+      tags: [teams]
+      summary: List files shared with a team
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserFile"
+        "403":
+          description: Not a team member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /teams/{teamId}/conversations:
+    get:
+      operationId: listTeamConversations
+      tags: [teams]
+      summary: List conversations belonging to a team
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiConversation"
+        "403":
+          description: Not a team member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createTeamConversation
+      tags: [teams]
+      summary: Create a conversation for a team
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+              required:
+                - title
+      responses:
+        "201":
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversation"
+        "403":
+          description: Not a team member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/me:
+    get:
+      operationId: getAccountDashboard
+      tags: [dashboard]
+      summary: Get personal analytics summary
+      responses:
+        "200":
+          description: Account dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDashboard"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/teams/{id}:
+    get:
+      operationId: getTeamDashboard
+      tags: [dashboard]
+      summary: Get team analytics summary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamDashboard"
+        "403":
+          description: Not a team member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/orgs/{id}:
+    get:
+      operationId: getOrgDashboard
+      tags: [dashboard]
+      summary: Get organization analytics summary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Org dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgDashboard"
+        "403":
+          description: Not an org member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /teams/{teamId}/jobs:
+    get:
+      operationId: listTeamJobs
+      tags: [teams]
+      summary: List jobs run on team files or team conversations
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+        "403":
+          description: Not a team member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orgs/{id}/invites:
+    post:
+      operationId: createOrgInvite
+      tags: [invites]
+      summary: Create an invite for the organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInviteBody"
+      responses:
+        "201":
+          description: Invite created with link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteWithUrl"
+    get:
+      operationId: listOrgInvites
+      tags: [invites]
+      summary: List pending invites for an organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pending invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invitation"
+
+  /orgs/{id}/invites/{inviteId}:
+    delete:
+      operationId: deleteOrgInvite
+      tags: [invites]
+      summary: Revoke a pending invite
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: inviteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Revoked
+
+  /orgs/{id}/link-invites:
+    get:
+      operationId: listOrgLinkInvites
+      tags: [invites]
+      summary: List active invite links for an organization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Active link invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InviteWithUrl"
+
+  /orgs/{id}/link-invites/{inviteId}:
+    delete:
+      operationId: deleteOrgLinkInvite
+      tags: [invites]
+      summary: Revoke an invite link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: inviteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Revoked
+
+  /orgs/{id}/teams/{teamId}/link-invites:
+    get:
+      operationId: listOrgTeamLinkInvites
+      tags: [invites]
+      summary: List active invite links for a team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Active link invites for the team
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InviteWithUrl"
+
+  /orgs/{id}/teams/{teamId}/link-invites/{inviteId}:
+    delete:
+      operationId: deleteOrgTeamLinkInvite
+      tags: [invites]
+      summary: Revoke a team invite link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: inviteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Revoked
+
+  /invites/{token}:
+    get:
+      operationId: getInvite
+      tags: [invites]
+      summary: Resolve an invite token (public)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "410":
+          description: Expired or already accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /invites/{token}/accept:
+    post:
+      operationId: acceptInvite
+      tags: [invites]
+      summary: Accept an invite (must be authenticated)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptInviteResponse"
+        "410":
+          description: Expired or already accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /latex/documents:
+    get:
+      operationId: listLatexDocuments
+      summary: List LaTeX documents
+      tags: [latex]
+      responses:
+        "200":
+          description: List of documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LatexDocument"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createLatexDocument
+      summary: Create a LaTeX document
+      tags: [latex]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LatexDocumentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LatexDocument"
+        "401":
+          description: Unauthorized
+
+  /latex/documents/{id}:
+    get:
+      operationId: getLatexDocument
+      summary: Get a LaTeX document
+      tags: [latex]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LatexDocument"
+        "404":
+          description: Not found
+    put:
+      operationId: updateLatexDocument
+      summary: Update a LaTeX document
+      tags: [latex]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LatexDocumentUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LatexDocument"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteLatexDocument
+      summary: Delete a LaTeX document
+      tags: [latex]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - email
+        - name
+        - role
+        - createdAt
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required:
+        - user
+        - message
+
+    RegisterBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        name:
+          type: string
+      required:
+        - email
+        - password
+        - name
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    ChangePasswordBody:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+      required:
+        - currentPassword
+        - newPassword
+
+    UserFile:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: ["integer", "null"]
+        teamId:
+          type: ["integer", "null"]
+        originalName:
+          type: string
+        displayName:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        storedName:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+        filePath:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        uploaderName:
+          type: ["string", "null"]
+          description: Name of the user who uploaded the file (populated in team contexts)
+        publicShareStatus:
+          type: ["string", "null"]
+          enum: ["none", "active", "expired", null]
+          description: Status of the public share link for this file (owner view only)
+        indexingStatus:
+          type: ["string", "null"]
+          enum: ["pending", "completed", "failed", "unsupported", null]
+          description: Full-text indexing status for content search
+        folderId:
+          type: ["integer", "null"]
+          description: Owning folder id, or null if not in any folder
+        parentFileId:
+          type: ["integer", "null"]
+          description: ID of the parent file in the version chain, or null if this is the root version
+        versionLabel:
+          type: ["string", "null"]
+          description: Human-readable version label (e.g. "v2", "After OCR")
+        commentCount:
+          type: ["integer", "null"]
+          description: Number of comments on this file
+      required:
+        - id
+        - originalName
+        - storedName
+        - mimeType
+        - sizeBytes
+        - filePath
+        - createdAt
+        - tags
+
+    FileComment:
+      type: object
+      properties:
+        id:
+          type: integer
+        fileId:
+          type: integer
+        userId:
+          type: integer
+        body:
+          type: string
+        parentId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        authorName:
+          type: ["string", "null"]
+        authorEmail:
+          type: ["string", "null"]
+      required:
+        - id
+        - fileId
+        - userId
+        - body
+        - createdAt
+        - updatedAt
+
+    FileVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+        original_name:
+          type: string
+        display_name:
+          type: ["string", "null"]
+        version_label:
+          type: ["string", "null"]
+        parent_file_id:
+          type: ["integer", "null"]
+        created_at:
+          type: string
+          format: date-time
+        size_bytes:
+          type: integer
+        mime_type:
+          type: string
+      required:
+        - id
+        - original_name
+        - created_at
+        - size_bytes
+        - mime_type
+
+    BulkFileIdsBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          items: { type: integer }
+          minItems: 1
+      required: [ids]
+
+    BulkDeleteResult:
+      type: object
+      properties:
+        deleted: { type: integer, description: Number of files actually removed }
+        failed:
+          type: array
+          items: { type: integer }
+          description: Ids that could not be deleted (not found, no permission)
+      required: [deleted, failed]
+
+    BulkUpdateBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          items: { type: integer }
+          minItems: 1
+        addTags:
+          type: array
+          items: { type: string }
+          description: Tags to union with each file's existing tags
+        removeTags:
+          type: array
+          items: { type: string }
+          description: Tags to filter out of each file's existing tags
+        setTags:
+          type: array
+          items: { type: string }
+          description: Replace each file's tags entirely with this array
+      required: [ids]
+
+    BulkUpdateResult:
+      type: object
+      properties:
+        updated: { type: integer }
+        failed:
+          type: array
+          items: { type: integer }
+      required: [updated, failed]
+
+    FileSearchHit:
+      type: object
+      properties:
+        file:
+          $ref: "#/components/schemas/UserFile"
+        snippet:
+          type: string
+          description: Plain-text excerpt with `<mark>…</mark>` around matched terms (safe to render as HTML — server escapes other HTML)
+        rank:
+          type: number
+        page:
+          type: ["integer", "null"]
+          description: 1-based page number on which the first matching term appears (PDFs only). Null when unknown or not applicable.
+      required: [file, snippet, rank]
+
+    FileSearchResponse:
+      type: object
+      properties:
+        query: { type: string }
+        total: { type: integer }
+        hits:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileSearchHit"
+      required: [query, total, hits]
+
+    UpdateFileBody:
+      type: object
+      properties:
+        displayName:
+          type: ["string", "null"]
+          description: Display name (null clears to original name)
+        tags:
+          type: array
+          items:
+            type: string
+          description: Replace the file's tag list
+        folderId:
+          type: ["integer", "null"]
+          description: Folder to move the file into (null = remove from any folder)
+
+    Folder:
+      type: object
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        name: { type: string }
+        color: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        fileCount: { type: integer, description: Number of files currently in this folder }
+      required: [id, userId, name, createdAt, fileCount]
+
+    CreateFolderBody:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        color: { type: ["string", "null"] }
+      required: [name]
+
+    UpdateFolderBody:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        color: { type: ["string", "null"] }
+
+    BulkMoveBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          items: { type: integer }
+          minItems: 1
+        folderId:
+          type: ["integer", "null"]
+          description: Target folder id, or null to remove from folder
+      required: [ids]
+
+    BulkMoveResult:
+      type: object
+      properties:
+        moved: { type: integer }
+        failed:
+          type: array
+          items: { type: integer }
+      required: [moved, failed]
+
+    RenameConversationBody:
+      type: object
+      properties:
+        title: { type: string, minLength: 1 }
+      required: [title]
+
+    Job:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: ["integer", "null"]
+        conversationId:
+          type: ["integer", "null"]
+        toolId:
+          type: string
+        status:
+          type: string
+          enum: [queued, processing, completed, failed]
+        inputFileId:
+          type: ["integer", "null"]
+        outputFileId:
+          type: ["integer", "null"]
+        parameters:
+          type: ["string", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - toolId
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateJobBody:
+      type: object
+      properties:
+        toolId:
+          type: string
+        inputFileId:
+          type: integer
+        conversationId:
+          type: ["integer", "null"]
+        parameters:
+          type: ["string", "null"]
+      required:
+        - toolId
+        - inputFileId
+
+    UpdateOpenaiConversationBody:
+      type: object
+      properties:
+        title:
+          type: string
+      required:
+        - title
+
+    OpenaiConversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        teamId:
+          type: ["integer", "null"]
+        memberName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - createdAt
+
+    FileAnnotation:
+      type: object
+      properties:
+        id:
+          type: integer
+        fileId:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [highlight, sticky_note]
+        content:
+          type: string
+        color:
+          type: string
+        pageNumber:
+          type: ["integer", "null"]
+        quote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fileId
+        - userId
+        - type
+        - content
+        - color
+        - createdAt
+        - updatedAt
+
+    CreateAnnotationBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [highlight, sticky_note]
+        content:
+          type: string
+        color:
+          type: string
+          default: yellow
+        pageNumber:
+          type: ["integer", "null"]
+        quote:
+          type: ["string", "null"]
+      required:
+        - type
+        - content
+
+    UpdateAnnotationBody:
+      type: object
+      properties:
+        content:
+          type: string
+        color:
+          type: string
+        pageNumber:
+          type: ["integer", "null"]
+        quote:
+          type: ["string", "null"]
+
+    OpenaiMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - createdAt
+
+    CreateOpenaiConversationBody:
+      type: object
+      properties:
+        title:
+          type: string
+        teamId:
+          type: ["integer", "null"]
+      required:
+        - title
+
+    SendOpenaiMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+        fileId:
+          type: ["integer", "null"]
+      required:
+        - content
+
+    SendOpenaiVoiceMessageBody:
+      type: object
+      properties:
+        audio:
+          type: string
+          description: Base64-encoded audio data
+      required:
+        - audio
+
+    OpenaiConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        teamId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenaiMessage"
+      required:
+        - id
+        - title
+        - createdAt
+        - messages
+
+    GenerateOpenaiImageBody:
+      type: object
+      properties:
+        prompt:
+          type: string
+        size:
+          type: string
+          enum: ["1024x1024", "512x512", "256x256"]
+      required:
+        - prompt
+
+    GenerateOpenaiImageResponse:
+      type: object
+      properties:
+        b64_json:
+          type: string
+      required:
+        - b64_json
+
+    FileShareEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        fileId:
+          type: integer
+        ownerId:
+          type: integer
+        shareToken:
+          type: string
+        hasPassword:
+          type: boolean
+        sharedWithUserId:
+          type: ["integer", "null"]
+        sharedWithUserEmail:
+          type: ["string", "null"]
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+          description: When the share link expires (null = never)
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fileId
+        - ownerId
+        - shareToken
+        - hasPassword
+        - createdAt
+
+    FileShareSettings:
+      type: object
+      properties:
+        shareToken:
+          type: ["string", "null"]
+        hasPassword:
+          type: boolean
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+          description: Expiry of the public link (null = never expires)
+        shares:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileShareEntry"
+      required:
+        - shareToken
+        - hasPassword
+        - shares
+
+    CreateFileShareBody:
+      type: object
+      properties:
+        password:
+          type: ["string", "null"]
+          description: Set a password (null to clear)
+        sharedWithEmail:
+          type: ["string", "null"]
+          description: Email of user to share with directly
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+          description: Optional expiry datetime for the public share link (null = never)
+
+    SharedFile:
+      type: object
+      properties:
+        shareId:
+          type: integer
+        shareToken:
+          type: string
+        file:
+          $ref: "#/components/schemas/UserFile"
+        ownerName:
+          type: string
+        ownerEmail:
+          type: string
+        isNew:
+          type: boolean
+          description: True if the share has not been seen yet
+      required:
+        - shareId
+        - shareToken
+        - file
+        - ownerName
+        - ownerEmail
+        - isNew
+
+    SharedWithMeResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharedFile"
+        newCount:
+          type: integer
+          description: Number of shares not yet seen by the recipient
+      required:
+        - items
+        - newCount
+
+    MarkSeenResponse:
+      type: object
+      properties:
+        marked:
+          type: integer
+          description: Number of shares marked as seen
+      required:
+        - marked
+
+    OpenaiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Organization:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - slug
+        - createdAt
+        - updatedAt
+
+    OrgWithRole:
+      allOf:
+        - $ref: "#/components/schemas/Organization"
+        - type: object
+          properties:
+            role:
+              type: string
+          required:
+            - role
+
+    CreateOrgBody:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+      required:
+        - name
+
+    AddOrgMemberBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+        - email
+
+    UpdateOrgBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+
+    OrgMembership:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        userId:
+          type: integer
+        role:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - orgId
+        - userId
+        - role
+        - joinedAt
+
+    OrgMember:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        role:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+        email:
+          type: string
+      required:
+        - id
+        - userId
+        - role
+        - joinedAt
+        - name
+        - email
+
+    UpdateMemberRoleBody:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [admin, member]
+      required:
+        - role
+
+    Team:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - orgId
+        - name
+        - createdAt
+        - updatedAt
+
+    CreateTeamBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+      required:
+        - name
+
+    UpdateTeamBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+
+    TeamMembership:
+      type: object
+      properties:
+        id:
+          type: integer
+        teamId:
+          type: integer
+        userId:
+          type: integer
+        role:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - teamId
+        - userId
+        - role
+        - joinedAt
+
+    TeamMember:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        role:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+        email:
+          type: string
+      required:
+        - id
+        - userId
+        - role
+        - joinedAt
+        - name
+        - email
+
+    AddTeamMemberBody:
+      type: object
+      properties:
+        userId:
+          type: integer
+        role:
+          type: string
+          enum: [lead, member]
+      required:
+        - userId
+
+    Invitation:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        teamId:
+          type: ["integer", "null"]
+        token:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        invitedByUserId:
+          type: integer
+        acceptedAt:
+          type: ["string", "null"]
+          format: date-time
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - orgId
+        - token
+        - email
+        - role
+        - invitedByUserId
+        - createdAt
+
+    InviteWithUrl:
+      allOf:
+        - $ref: "#/components/schemas/Invitation"
+        - type: object
+          properties:
+            inviteUrl:
+              type: string
+            orgName:
+              type: string
+          required:
+            - inviteUrl
+
+    CreateInviteBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, member]
+        teamId:
+          type: integer
+        expiresInDays:
+          type: integer
+      required:
+        - email
+
+    InviteDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        teamId:
+          type: ["integer", "null"]
+        email:
+          type: string
+        role:
+          type: string
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        orgName:
+          type: string
+        orgSlug:
+          type: string
+        teamName:
+          type: ["string", "null"]
+      required:
+        - id
+        - orgId
+        - email
+        - role
+        - createdAt
+        - orgName
+        - orgSlug
+
+    AcceptInviteResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        orgId:
+          type: integer
+        orgName:
+          type: string
+      required:
+        - message
+        - orgId
+
+    DashboardToolUsage:
+      type: object
+      properties:
+        toolId:
+          type: string
+        count:
+          type: integer
+      required:
+        - toolId
+        - count
+
+    DashboardActivity:
+      type: object
+      properties:
+        type:
+          type: string
+        name:
+          type: string
+        status:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - type
+        - name
+        - createdAt
+
+    AccountDashboard:
+      type: object
+      properties:
+        fileCount:
+          type: integer
+        storageBytesUsed:
+          type: integer
+        jobsByStatus:
+          type: object
+          properties:
+            completed:
+              type: integer
+            failed:
+              type: integer
+            processing:
+              type: integer
+            queued:
+              type: integer
+          required:
+            - completed
+            - failed
+            - processing
+            - queued
+        toolUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardToolUsage"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardActivity"
+      required:
+        - fileCount
+        - storageBytesUsed
+        - jobsByStatus
+        - toolUsage
+        - recentActivity
+
+    TeamMemberActivity:
+      type: object
+      properties:
+        userId:
+          type: integer
+        name:
+          type: string
+        jobCount:
+          type: integer
+        lastActive:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - userId
+        - name
+        - jobCount
+
+    TeamDashboard:
+      type: object
+      properties:
+        fileCount:
+          type: integer
+        storageBytesUsed:
+          type: integer
+        conversationCount:
+          type: integer
+        memberActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMemberActivity"
+      required:
+        - fileCount
+        - storageBytesUsed
+        - conversationCount
+        - memberActivity
+
+    MonthlyJobCount:
+      type: object
+      properties:
+        month:
+          type: string
+        count:
+          type: integer
+      required:
+        - month
+        - count
+
+    OrgDashboard:
+      type: object
+      properties:
+        fileCount:
+          type: integer
+        storageBytesUsed:
+          type: integer
+        memberCount:
+          type: integer
+        monthlyJobs:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyJobCount"
+        topTools:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardToolUsage"
+      required:
+        - fileCount
+        - storageBytesUsed
+        - memberCount
+        - monthlyJobs
+        - topTools
+
+    LatexDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - title
+        - content
+        - createdAt
+        - updatedAt
+
+    LatexDocumentInput:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+      required:
+        - title
+        - content
+
+    LatexDocumentUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string

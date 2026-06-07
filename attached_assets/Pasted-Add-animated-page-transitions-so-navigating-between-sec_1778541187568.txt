@@ -1,0 +1,90 @@
+Add animated page transitions so navigating between sections feels smooth
+What & Why
+The landing page now has world-class scroll animations, but navigating to /login, /register, /chat, etc. is an instant cut with no transition. Adding Framer Motion page transitions would make the whole app feel premium and cohesive.
+
+Done looks like
+Pages fade/slide in when navigating between routes
+Transitions are fast (200-300ms) and non-intrusive
+Works with the existing Wouter router in App.tsx
+Loading states between pages are smoothed out
+Relevant files
+artifacts/pdf-assistant/src/App.tsx
+artifacts/pdf-assistant/src/pages/auth/login.tsx
+artifacts/pdf-assistant/src/pages/auth/register.tsx
+artifacts/pdf-assistant/src/pages/app/chat-page.tsx
+Dependencies
+
+Landing Page World-Class Redesign
+
+#13 - Let users rename files and organize them with tags
+What & Why
+The "My Files" sidebar currently shows files with their original upload names, and there's no way to organize them. As users accumulate files, finding specific ones becomes difficult. Renaming and tagging would make the files panel genuinely useful as a persistent document library.
+
+Done looks like
+The file context menu includes a "Rename" option that opens an inline edit or dialog
+The file context menu includes "Add tags" with autocomplete from existing user tags
+Tags appear as small colored chips on each file row in the sidebar
+A tag filter above the file list lets users narrow to files with a specific tag
+Relevant files
+lib/db/src/schema/files.ts (add displayName, tags columns)
+artifacts/api-server/src/routes/files.ts (add PATCH /files/:id)
+artifacts/pdf-assistant/src/components/layout/app-layout.tsx (FileRow, MyFilesSection)
+lib/api-spec/openapi.yaml
+Dependencies
+
+Cloud Files Sidebar & Sharing
+
+Let users rename files and organize them with tags
+What & Why
+The "My Files" sidebar currently shows files with their original upload names, and there's no way to organize them. As users accumulate files, finding specific ones becomes difficult. Renaming and tagging would make the files panel genuinely useful as a persistent document library.
+
+Done looks like
+The file context menu includes a "Rename" option that opens an inline edit or dialog
+The file context menu includes "Add tags" with autocomplete from existing user tags
+Tags appear as small colored chips on each file row in the sidebar
+A tag filter above the file list lets users narrow to files with a specific tag
+Relevant files
+lib/db/src/schema/files.ts (add displayName, tags columns)
+artifacts/api-server/src/routes/files.ts (add PATCH /files/:id)
+artifacts/pdf-assistant/src/components/layout/app-layout.tsx (FileRow, MyFilesSection)
+lib/api-spec/openapi.yaml
+Dependencies
+
+Cloud Files Sidebar & Sharing
+
+Add expiry dates to share links so they automatically stop working after a set time
+What & Why
+Right now share links are permanent — there's no way to make them time-limited. Adding optional expiry lets users share files for a limited window (e.g. "download in the next 7 days") without having to remember to manually revoke.
+
+Done looks like
+The file_shares table gets an optional expiresAt timestamp column
+The share dialog ("Share Link" tab) shows a date/time picker to set expiry
+The public GET /api/share/:token route checks expiry and returns 410 Gone when expired
+The public share page shows a clear "This link has expired" state
+Existing shares without an expiry continue to work indefinitely
+Relevant files
+lib/db/src/schema/file-shares.ts
+artifacts/api-server/src/routes/shares.ts
+artifacts/pdf-assistant/src/components/files/file-share-dialog.tsx
+artifacts/pdf-assistant/src/pages/share-page.tsx
+lib/api-spec/openapi.yaml
+Dependencies
+
+Cloud Files Sidebar & Sharing
+
+Show a notification when someone shares a file directly with you
+What & Why
+When another user shares a file directly with you (via the "Share with User" feature), there's currently no indication — you only discover it if you happen to open the sidebar. An in-app notification or badge makes the feature discoverable and drives engagement.
+
+Done looks like
+A notification badge appears on the "Shared with me" sidebar section when new shares arrive
+Optionally: a toast notification appears in the chat workspace when a new share is received (polled or via SSE)
+The badge clears once the user expands the "Shared with me" section
+Relevant files
+artifacts/pdf-assistant/src/components/layout/app-layout.tsx (SharedWithMeSection)
+artifacts/api-server/src/routes/shares.ts
+lib/api-spec/openapi.yaml
+Dependencies
+
+Cloud Files Sidebar & Sharing
+

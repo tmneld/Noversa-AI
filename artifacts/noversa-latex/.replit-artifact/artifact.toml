@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/latex/"
+title = "Noversa LaTeX Editor"
+version = "1.0.0"
+id = "artifacts/noversa-latex"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/latex/" ]
+localPort = 25276
+
+[services.development]
+run = "pnpm --filter @workspace/noversa-latex run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/noversa-latex", "run", "build" ]
+publicDir = "artifacts/noversa-latex/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25276"
+BASE_PATH = "/latex/"

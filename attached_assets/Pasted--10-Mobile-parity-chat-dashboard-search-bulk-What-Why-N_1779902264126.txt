@@ -1,0 +1,146 @@
+#10 - Mobile parity — chat, dashboard, search, bulk
+What & Why
+Noversa Mobile currently has files/history/tools/profile but lags the web app. Bring the most important web features into the mobile app so users get the same experience on the go: a real AI chat, the analytics dashboard, file search (Task #1) and bulk actions (Task #2), plus the new file picker UX on TOOL_READY that already exists on web.
+
+Done looks like
+A new "Chat" tab is the default landing tab on mobile, with SSE streaming, file attachments from the device, the TOOL_READY file picker (mirror of web), and inline tool results / download
+A new "Analytics" tab renders the same account / team / org dashboards (mobile-optimized charts, swipeable tabs)
+The mobile file list supports search (queries the OCR-indexed endpoint from Task #1) and multi-select with the same four bulk actions from Task #2 (ZIP download triggers a share-sheet on iOS/Android)
+All new screens follow the existing dark + glass-card visual language and respect RTL (Arabic) layout
+No regressions to existing tabs
+Out of scope
+Push notifications
+Native widgets / Siri shortcuts
+Camera-to-OCR flow (separate feature)
+Steps
+Chat tab — new tab + screen reusing the same API client and SSE flow as web; expo-document-picker for attachments; render TOOL_READY card and stream output
+Dashboard tab — new tab pulling the same dashboard endpoints; charts via Victory Native or react-native-svg-charts; tab switcher matches web
+File search — integrate the new search endpoint into the existing Files tab with a sticky search bar and snippets
+Bulk actions — long-press to enter selection mode; floating action bar with Download (share sheet), Delete, Tag, Move
+RTL + theming pass — verify every new screen in both LTR and Arabic RTL, tighten spacing and gestures for one-handed use
+Relevant files
+artifacts/noversa-mobile/app/(tabs)/index.tsx
+artifacts/noversa-mobile/app/(tabs)/_layout.tsx
+artifacts/noversa-mobile/app/(tabs)/files.tsx
+artifacts/noversa-mobile/app/(tabs)/history.tsx
+artifacts/noversa-mobile/app/(tabs)/tools.tsx
+artifacts/noversa-mobile/app/(tabs)/profile.tsx
+Dependencies
+
+Bulk file actions + ZIP download
+Open task
+
+OCR full-text file search
+Open task
+
+#9 - Org roles, audit log, seat-based plans
+What & Why
+Org/team functionality today is minimal. Production users need a clear role matrix, an audit log of who did what, and a seat-based plan tier so orgs can actually be billed and governed. Build all three together so they ship as one coherent "Org admin" upgrade.
+
+Done looks like
+Role matrix: owner, admin, editor, viewer. Each role's permissions are documented in-app and enforced server-side on every relevant endpoint (file write, member invite, billing, settings). The role picker on the org-settings members table writes to the same matrix
+Audit log: every privileged action (member invite/remove, role change, file delete, settings change, billing event) writes an audit row with actor, action, target, timestamp; visible at /org/:id/settings → "Activity" tab, filterable and CSV-exportable
+Seat-based plan: org has a seatCount; adding a member beyond the seat count requires upgrading; admins can purchase additional seats via a billing settings panel (uses existing billing integration if present, otherwise a clearly-labeled placeholder)
+Existing single-user functionality keeps working with role defaults that match today's behavior
+Out of scope
+SAML/SSO
+Custom roles
+Granular per-folder permissions (use file-share / team scoping as today)
+Steps
+Schema — org_audit_events table; add role enum + seatCount + seatsUsed to orgs; refine org_memberships.role
+Permission middleware — small helper requireOrgRole(min) used on every privileged route; refactor existing routes to use it
+Audit emission — emit audit events from privileged routes with a single helper
+Audit + roles UI — Activity tab in org settings; role dropdown in members table; permission badges on the org dashboard
+Seat-based billing — seat counter + upgrade flow in org settings; block over-seat invites with a friendly upgrade prompt
+Relevant files
+lib/db/src/schema/organizations.ts
+lib/db/src/schema/org-memberships.ts
+artifacts/api-server/src/routes/orgs.ts
+artifacts/api-server/src/routes/teams.ts
+artifacts/api-server/src/routes/invites.ts
+artifacts/api-server/src/routes/billing.ts
+artifacts/pdf-assistant/src/pages/app/org-settings-page.tsx
+
+#5 - Smarter AI chat — citations, previews, follow-ups
+What & Why
+The chat is functional but feels generic. Make it smarter and more trustworthy by adding (a) source citations when the AI references a file's content, (b) inline file/page thumbnails inside chat bubbles, and (c) AI-generated follow-up suggestion chips after each tool run.
+
+Done looks like
+When the AI quotes or summarizes a file's content, the assistant message shows numbered citations like "[1]" that link to the exact page/file (uses OCR text once Task #1 is merged)
+File attachments in the chat render as small thumbnail previews instead of plain filename rows, and clicking opens the existing preview modal
+After every completed job, the AI returns 2–3 contextual follow-up chips (e.g. "Compress the result", "Add page numbers", "Send to a teammate") that the user can tap to send as the next message
+Suggestions are streamed from the same OpenAI integration; no new external service
+Errors fall back gracefully — if the AI fails to produce suggestions, the chat still works
+Out of scope
+Voice / image input
+Multi-turn agentic planning beyond the single follow-up suggestion
+Changing the underlying model or integration
+Steps
+Server prompt + SSE — extend the streaming endpoint so the assistant emits a CITATIONS event and a SUGGESTIONS event alongside the existing TOOL_READY
+Citations UI — parse [n] markers in assistant content, render them as clickable superscripts that open the cited file at the cited page
+Inline thumbnails — replace the plain filename chips inside chat bubbles with small thumbnails (image files render directly, PDFs render first page via a thumbnail endpoint)
+Suggestion chips — render under the last completed-job message; clicking pre-fills the input or auto-sends
+Thumbnail endpoint — small server route returning a cached preview image for a file id + page
+Relevant files
+artifacts/api-server/src/routes/openai.ts
+artifacts/api-server/src/routes/files.ts
+artifacts/pdf-assistant/src/pages/app/chat-page.tsx
+artifacts/pdf-assistant/src/components/chat/message-bubble.tsx
+artifacts/pdf-assistant/src/components/chat/pdf-preview-modal.tsx
+artifacts/pdf-assistant/src/hooks/use-chat-stream.ts
+
+#8 - Analytics+ — exports, weekly digest, alerts
+What & Why
+The Analytics page is read-only and only shows live numbers. Extend it with CSV/PDF exports, a weekly email digest, and lightweight anomaly alerts so admins notice things like spikes in failed jobs without having to check the dashboard daily.
+
+Done looks like
+An "Export" menu on /dashboard offers CSV (raw rows) and PDF (rendered report) for the current tab and time range
+Each user can opt into a weekly digest email summarizing usage, top tools, storage, and any failures — sent every Monday at 9:00 in the user's locale
+Org admins see an "Alerts" section that fires when (a) failed-job rate > 20% over 24h, (b) storage approaches 90% of the soft limit, or (c) any single user runs 10× more jobs than their 7-day average
+Triggered alerts are visible in-app and (opt-in) emailed to admins
+Email sending uses the existing OpenAI/Replit integration set or a Replit-supported transactional email integration — pick what's available and clearly note any required setup in the task
+Out of scope
+Slack / Webhook destinations
+Custom alert rules editor (just the three rules above for v1)
+Per-team digest emails (account + org level only)
+Steps
+Export endpoints — /api/dashboard/export?format=csv|pdf&scope=account|team|org rendering current dashboard data
+UI — Export menu on dashboard tabs; download triggers a file
+Digest job — cron / scheduled task that builds and sends weekly digest emails, with per-user opt-in stored on the user profile
+Alerts engine — small scheduled job that evaluates the three rules and writes alert rows; in-app list + dot indicator
+Settings UI — toggle in /profile for weekly digest opt-in; org admins toggle email-on-alert in org settings
+Relevant files
+artifacts/api-server/src/routes/dashboard.ts
+artifacts/pdf-assistant/src/pages/app/dashboard-page.tsx
+artifacts/pdf-assistant/src/pages/app/profile-page.tsx
+artifacts/pdf-assistant/src/pages/app/org-settings-page.tsx
+lib/db/src/schema/users.ts
+lib/db/src/schema/organizations.ts
+
+#7 - File comments + version history
+What & Why
+When files are shared (with teammates or via link), there is no way to leave feedback or to track what changed across iterations. Add a comments thread per file and an automatic version stack so users can review past versions, restore one, and discuss changes inline.
+
+Done looks like
+Every file has a "Comments" panel (right side of the preview modal) where authenticated viewers can post threaded comments
+Mentioning a teammate (@-mention) sends them an in-app notification (and counts toward the existing shared-with-me indicator)
+Every time a tool runs and produces a new output bound to a previous file, the new file is recorded as a new version of the previous one (configurable: user can also explicitly mark "this replaces X")
+The file preview shows a version dropdown with timestamps and the tool that produced each version; users can preview, download, or restore any version
+Public share pages (/share/:token) optionally show or hide comments based on a share setting
+Out of scope
+Annotations / highlight comments anchored to a specific page region
+Threaded reactions / emoji
+Edit history of comments
+Steps
+Schema — new file_comments table (fileId, userId, body, parentId for threads, createdAt) and a parentFileId + versionLabel columns on files
+API — comments CRUD with @mention extraction, list-versions endpoint, restore-version endpoint
+Comments UI — side panel in the preview modal, threaded list, composer with @mention suggestions, optimistic posting
+Versions UI — version dropdown above the preview with metadata and actions
+Notifications — extend the existing shared-with-me indicator to also surface unread @mentions
+Relevant files
+lib/db/src/schema/files.ts
+artifacts/api-server/src/routes/files.ts
+artifacts/api-server/src/routes/shares.ts
+artifacts/pdf-assistant/src/components/chat/pdf-preview-modal.tsx
+artifacts/pdf-assistant/src/pages/share-page.tsx
+artifacts/pdf-assistant/src/pages/app/history-page.tsx

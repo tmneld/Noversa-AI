@@ -1,0 +1,13 @@
+The chat interface and overall frontend experience need significant improvement to reach a modern SaaS quality level, and there is also a critical issue with user sessions that must be fixed.
+
+First, the chat UI should be redesigned to follow a proper messaging layout similar to modern AI tools. User messages must be aligned to the right side, while AI responses should be aligned to the left. Each message should appear in a rounded chat bubble with clear visual distinction between user and AI (different background colors, subtle gradients for user messages, and neutral tones for AI). Avatars or icons should be displayed next to each message to improve clarity.
+
+Spacing and readability need improvement. Messages should have consistent vertical spacing, proper padding, and a maximum width (around 60–70% of the container) to avoid long unreadable lines. The chat should auto-scroll smoothly to the latest message.
+
+The chat input area should be upgraded to feel more interactive and modern. It should include a rounded input field, a visible file upload icon inside the input, and a styled send button with hover and click animations. Pressing Enter should send messages. Add a typing indicator (animated dots) to simulate AI response time, and apply smooth animations (fade-in or slide-up) for new messages.
+
+Visual polish is also important: add soft shadows, subtle glow effects, hover states, and smooth transitions across all interactive elements. The design should feel alive and responsive, not static. Ensure full responsiveness on mobile devices.
+
+Additionally, there is a major issue where the user gets logged out after every update or refresh. This must be fixed. The authentication session should persist correctly using a stable method (such as HTTP-only cookies or properly stored tokens). The app should not force logout on page reload or minor updates. Session handling must be reliable and consistent across the entire app.
+
+Overall, the goal is to transform the chat into a polished, modern AI interface and ensure a stable user experience without interruptions like unexpected logouts.

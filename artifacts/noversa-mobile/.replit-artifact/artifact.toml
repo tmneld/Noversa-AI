@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/noversa-mobile/"
+title = "Noversa Mobile"
+version = "1.0.0"
+id = "artifacts/noversa-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/noversa-mobile/" ]
+localPort = 22801
+
+[services.development]
+run = "pnpm --filter @workspace/noversa-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/noversa-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/noversa-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "22801"
+BASE_PATH = "/noversa-mobile/"

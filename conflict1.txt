@@ -1,0 +1,13 @@
+<<<<<<< HEAD
+  Upload,
+  BarChart2,
+  HardDrive,
+  CheckSquare,
+  Square,
+  Layers,
+  Zap,
+=======
+  Search,
+  ArrowUpDown,
+>>>>>>> 7a79679 (feat: Add search and sort controls to My Files sidebar section)
+} from "lucide-react";

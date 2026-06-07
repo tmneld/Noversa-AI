@@ -1,0 +1,41 @@
+1️⃣ Functional & Non-Functional Requirements (FR / NFR) بالأرقام
+FR-1 … FR-38 → ده ترقيم معياري لكل متطلب وظيفي بحيث كل واحد يكون قابل للتتبع.
+السبب: لما تحب تراجع النظام أو تعمل اختبار أو تحقق (Verification) لكل وظيفة، تقدر تشير مباشرة لـ FR-17 أو FR-28 بدل ما تقول "الميزة اللي بتضغط عليها المستخدم".
+NFR-1 … NFR-22 → نفس الفكرة بس غير وظيفي: الأداء، الأمان، الموثوقية، القابلية للتوسع…
+ليه مش كل المواقع؟
+عادة FR/NFR يكونوا للوظائف الأساسية اللي البرنامج مفروض يعملها أو الصفات اللي لازم يحققها.
+بعض التفاصيل (زي DFD أو Activity Diagram) مش وظيفة أو شرط أداء → عشان كده مش محتاج ترقيم.
+2️⃣ Process Modeling (DFDs)
+DFD = Data Flow Diagram → بيركز على تدفق البيانات بين المكونات.
+التطبيق الأكاديمي مش شرط يعمل أكثر من رسمة واحدة، لكن:
+Context Diagram → الرسم الأعلى + يُظهر كل النظام كـ "صندوق واحد" مع الجهات الخارجية (users, external AI).
+Level 0 DFD → تقسيم النظام لمكونات/عمليات رئيسية (5 عمليات، 6 مخازن بيانات).
+Level 1 DFD → توضيح عمليات فرعية لكل موديول مهم: PDF Processing، CalmFlow.
+ليه مش معمق لكل حاجة؟
+لأن الهدف توضيح التدفق بشكل واضح بدون غرق القارئ في تفاصيل صغيرة جدًا.
+لو كل عملية عملت DFD فرعي → ممكن يبقى مستندك ضخم جدًا وصعب القراة.
+
+تطبيق أكاديمي:
+
+كل Level 1 DFD عبارة عن رسم منفصل مع عنوان + Figure number + وصف نصي (شرح كل عملية والبيانات الداخلة والخارجة).
+ماشي على منهج John Wiley / Nesma Ebrahim → لازم كل رسم مصحوب بشرح نصي مش بس الصورة.
+3️⃣ Activity Diagrams
+Activity Diagram = يمثل سلوك النظام أو تدفق العمليات.
+مثال: تسجيل دخول → خطوات المستخدم + النظام (fork/join إذا في عمليات متوازية).
+تطبيق أكاديمي صحيح:
+كل Activity Diagram رسم مستقل + عنوان + Figure number + وصف نصي.
+ممكن تعمل Activity واحد شامل لكل module لكن غالبًا الأفضل تجزئة حسب عملية/مكون مهم (User Auth، PDF Processing، LaTeX Collaboration).
+الهدف: يكون واضح لجنة المناقشة أو القارئ يعرف كل خطوة، بدون غموض.
+4️⃣ Testing Chapter
+Testing في الأكاديميا عادة يتضمن:
+Unit Testing → اختبار كل وظيفة فردية (مثلاً FR-1: Login، FR-6: Compress PDF). جدول: Endpoint | Input | Expected Output | Result Pass/Fail
+Integration Testing → اختبار تكامل النظام: هل AI + File Processing + Frontend بيشتغلوا مع بعض بدون مشاكل
+Load Testing → محاكاة ضغط المستخدمين (مثلاً 100+ concurrent users) + قياس الاستجابة
+UX / Usability Testing → مراجعة تجربة المستخدم، أسئلة تقييم أو استبيان، Ease-of-use rating
+AI Accuracy Testing → دقة Intent Detection لكل نوع: compress, merge, split, OCR… جدول: Correct / Incorrect / Accuracy %
+Security Testing → اختبار Auth bypass, file access control, input validation
+
+ليه مش معقدة بالرسوم؟
+
+معظم الاختبارات جداول + نصوص.
+ممكن تضيف رسم توضيحي لWorkflow الاختبار لو عايز يظهر sequence أو steps، لكنه مش أساسي أكاديميًا.

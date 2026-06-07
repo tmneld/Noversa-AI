@@ -1,0 +1,713 @@
+#1 - Noversa AI Graduation Thesis — Word Document (.docx)
+What & Why
+Generate a complete, professionally formatted graduation thesis as a downloadable .docx Word file for Taha Mahmoud Metwally Nour El-Dein at Damietta University (Faculty of Computers and Artificial Intelligence), supervised by Dr. Ayatallah Gamal Abbas.
+The thesis is grounded in the actual codebase — all technical claims, system descriptions, and architecture details must be extracted from real code, not invented. The goal is a traceable, internally consistent document where Literature → justifies the problem; Architecture → explains how FRs are fulfilled; Testing → verifies each FR/NFR; Results → prove success.
+CRITICAL — Naming Convention:
+    • The product module is called Noversa CalmFlow (as shown in the app sidebar and branding)
+    • The AI companion inside CalmFlow is called Pebble (as defined in chat_service.py: "You are Pebble, an AI cognitive support companion…")
+    • Use "Noversa CalmFlow" when referring to the module/product; use "Pebble" only when referring to the AI companion persona specifically
+CRITICAL — Screenshots: Take live screenshots of every major page and feature across all apps. Every screenshot is embedded in the Word document at its correct chapter location — not collected at the end. Each screenshot gets: Figure number + Bold caption + 1-paragraph academic description explaining the features shown. Colors must be visible and professional in the screenshot.
+CRITICAL — Diagrams: Every chapter has embedded color diagrams generated as SVG→PNG via sharp. Consistent color theme throughout: Navy #1a3a5c headings, Teal #2a9d8f accents, Amber #e9c46a highlights, Light gray #f0f4f8 backgrounds, White boxes. Diagrams are placed inside their chapter section in the Word document, not grouped at the end.
+CRITICAL — Chapter Numbers: The thesis has exactly 14 chapters. Chapter 12 = Testing, Chapter 13 = Results and Analysis, Chapter 14 = Discussion/Limitations/Conclusion. Every chapter starts on a new page with its own H1. No two chapters share a page. The committee sees the Word document — no internal implementation notes should appear in any chapter text.
+Output: scripts/src/generate-thesis.ts + scripts/src/thesis-diagrams.ts using docx + sharp. Final file: thesis-output/Noversa_AI_Thesis.docx.
+Logos (copy from attached_assets/ to scripts/assets/logos/):
+    • Untitled_design_(23)_1779996546259.png → Damietta University logo
+    • Untitled_design_(22)_1779996546258.png → FCAI circular seal
+    • logoRBI_inhanced_1779996570286.png → Ras Al-Bar ISSC seal (Acknowledgment page)
+
+Done looks like
+    • pnpm --filter @workspace/scripts run generate-thesis → thesis-output/Noversa_AI_Thesis.docx
+    • Opens in Microsoft Word/LibreOffice with no errors
+    • Times New Roman 12pt body, H1 Navy 16pt bold, H2 Teal 14pt bold, H3 13pt bold, 2.5cm margins, page numbers in footer
+    • Both logos on cover page; ISSC stamp on Acknowledgment page (4cm centered)
+    • 25+ live screenshots embedded in-place (Ch.1, Ch.9, Ch.13, Appendix D) with Figure numbers + captions + academic paragraphs
+    • 32+ color diagrams distributed across all 14 chapters — placed at the correct section, not grouped
+    • Arabic Abstract page is fully RTL with Arabic font
+    • List of Figures (50+ entries), List of Tables (18+ entries) in front matter
+    • Declaration of Originality page present (between cover and Approval page)
+    • Approval/Signature table present (Discussion Committee × 2 + Supervisor)
+    • FR-1…38 complete (ID | Module | Description | Priority | Test Reference)
+    • NFR-1…22 complete (ID | Category | Description | Priority | Metric)
+    • Requirements Traceability Matrix links every FR/NFR → test ID
+    • Chapter 12: Testing — 7 test types including UAT — standalone chapter
+    • Chapter 13: Results and Analysis — standalone chapter with quantitative evidence
+    • Chapter 14: Discussion, Limitations (from real code), Future Work, Conclusion
+    • Appendix D: visual screenshot-based user manual
+    • 22+ IEEE references — real, verifiable; Mark 2005 + Mark 2008 (Gloria Mark group), Vaswani 2017 (Transformer), Kleppmann & Beresford 2017 (CRDT for XML editing), NIST SP 800-111 (2007)
+    • All figure numbers match their actual chapter: DFDs = Fig 10.x, Activity = Fig 11.x, V-Model = Fig 12.1, Results = Fig 13.x
+
+Out of scope
+    • Modifying existing artifact codebases
+    • Publishing a web app
+
+Steps
+Step 1 — Environment Setup
+Install docx and sharp into scripts/package.json. Create thesis-output/, scripts/assets/screenshots/, scripts/assets/logos/, scripts/assets/diagrams/. Copy the 3 logos from attached_assets/ to scripts/assets/logos/.
+
+Step 2 — Read Real Codebase Data (do this before writing any chapter)
+From artifacts/api-server/src/routes/openai.ts lines 111–437:
+    • Extract the full DECISION TABLE: every tool ID + Arabic/English/French/Spanish phrase triggers
+    • Extract the [TOOL_READY:{tool, params}] protocol definition
+    • Extract [OPTIONS:[...]] syntax rules
+    • Extract Mode A (merge) vs Mode B (applyToAll fan-out) multi-file logic
+    • Used in: Ch.1.6, Ch.3.3, Ch.6.4, Ch.9.1, Appendix B
+From artifacts/clarity-backend/chat_service.py and ai_service.py:
+    • Extract Pebble's 12-block system prompt (lines 105–157) — calm tone rules, ###ACTIONS syntax, lowercase voice rule, one-question-at-a-time rule
+    • Extract _DECOMPOSER_SYSTEM prompt from ai_service.py — action-verb granular tasks, 3 granularity levels (ultra-detailed / balanced / minimal), "NEVER alarming language" rule (line 107: "your midterm is october 15th" not "WARNING: midterm approaching!")
+    • Extract Content Safety Severity 5–6 hard-block logic with pre-written calm Pebble response (no GPT call for safety blocks)
+    • Extract ###ACTIONS[{label,type,value}]### protocol definition and all action types
+    • Neurodiverse design philosophy (from chat_service.py system prompt + product design document):
+        ◦ No red anywhere in the UI — warm greens, teals, soft oranges signal safety and calm (red triggers threat response in neurodiverse users)
+        ◦ Lowercase voice throughout — capital letters and formal tone create distance and pressure; Pebble speaks quietly, like a friend
+        ◦ One question at a time via [SPLIT] — multiple questions force parallel processing, exhausting for ADHD/autism
+        ◦ Breathing animations via Framer Motion (pulsing dots, breathing circles) — ambient motion naturally regulates arousal
+        ◦ Four time-of-day color themes — morning = soft peach, night = deep ocean; interface adapts, not the user
+        ◦ No progress pressure — no streak counters, no "you have 4 tasks left", no gamification anxiety; completion celebrated quietly, once
+        ◦ "I need a pause" escape hatch always visible in Focus Mode — neurodiverse users need safe exits, not traps
+        ◦ Font choice: Lexend, Atkinson Hyperlegible, OpenDyslexic offered at user preference
+        ◦ Bionic reading mode: bolds word-leading letters for faster scanning (Spritz/bionic reading research)
+        ◦ Personalized AI granularity: users select how much detail Pebble provides — never one-size-fits-all
+    • Academic comparison vs ChatGPT for neurodiverse support (used in Ch.2.5 and Ch.13.3):
+        ◦ ChatGPT has no neurodiverse design guidelines — responses may be long, alarming, or use formal/corporate tone that increases cognitive load (Lottridge 2016)
+        ◦ ChatGPT hallucination risk (Bubeck et al. 2023) means neurodiverse users — who may struggle to fact-check — receive confident but incorrect information without any safety layer
+        ◦ ChatGPT Content Safety returns error codes/messages that use alarming language; Noversa CalmFlow intentionally returns HTTP 200 with a calm Pebble response — the system absorbs the alarm, not the user
+        ◦ ChatGPT has no task decomposition pipeline calibrated to neurodiverse granularity needs; Pebble's _DECOMPOSER_SYSTEM produces action-verb tasks with granularity matched to user preference
+    • Used in: Ch.1.8, Ch.2.5, Ch.3, Ch.9.3, Ch.13.3, Appendix B
+From artifacts/api-server/src/lib/yjs-server.ts:
+    • Extract 2s debounce save logic (setTimeout pattern)
+    • Extract in-memory doc map (real limitation: lost on server restart, reloads from DB)
+    • Used in: Ch.3.4, Ch.9.2, Ch.12.2
+From artifacts/noversa-latex/src/pages/editor.tsx lines 151–500 (OMML pipeline — critical feature): Full pipeline extracted from real code:
+    1. Token injection: LaTeX parser replaces display math ($$…$$) with placeholder tokens NVRXB{idx} and inline math ($…$) with NVRXI{idx} to preserve positions during docx assembly
+    2. KaTeX render: katexRender(latex, {output:"mathml", throwOnError:false}) → MathML string
+    3. DOMParser: parse MathML string in browser → DOM tree
+    4. convNode() recursive tree transformer — every MathML element → native OMML XML:
+        ◦ mfrac → <m:f><m:num>…</m:num><m:den>…</m:den></m:f>
+        ◦ msup → <m:sSup><m:e>…</m:e><m:sup>…</m:sup></m:sSup>
+        ◦ msub → <m:sSub><m:e>…</m:e><m:sub>…</m:sub></m:sSub>
+        ◦ msubsup → <m:sSubSup><m:e>…</m:e><m:sub>…</m:sub><m:sup>…</m:sup></m:sSubSup>
+        ◦ msqrt → <m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>…</m:e></m:rad>
+        ◦ mroot → <m:rad><m:deg>…</m:deg><m:e>…</m:e></m:rad>
+        ◦ munder → <m:limLow>, mover → <m:limUpp>, munderover → nested limLow+limUpp
+        ◦ mtable/mtr/mtd → <m:m><m:mr><m:e>…</m:e></m:mr></m:m> (matrix)
+        ◦ mi → <m:r><m:rPr><m:sty m:val="i|p"/></m:rPr><m:t>…</m:t></m:r> (italic if single letter)
+        ◦ mn → <m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>…</m:t></m:r>
+        ◦ mo → <m:r><m:t xml:space="preserve"> … </m:t></m:r> (with spacing)
+        ◦ N-ary operators (∑ ∏ ∫ ∬ ∭ ∮ ⨁ ⊕ …): convChildren() absorbs following siblings as <m:e> body → <m:nary> with chr, limLoc, sub, sup
+    5. JSZip post-processing: Packer.toBlob() → ArrayBuffer → JSZip.loadAsync → read word/document.xml → find token <w:r> runs → replace display token <w:p> with <w:p><w:pPr><w:jc w:val="center"/></w:pPr><m:oMath>…</m:oMath></w:p>; inline tokens → <m:oMath>…</m:oMath> in-place → repack → download
+    • This is a world-class innovation: no existing open-source library provides fully correct LaTeX→OMML conversion that preserves native Word equation editability. Most tools either export math as images or fail on complex structures (n-ary, nested scripts, matrices).
+    • Used in: Ch.1.7, Ch.3.4, Ch.6.3, Ch.9.2 (full pipeline section with Table 9.x showing all 15 MathML→OMML mappings), Appendix B
+From artifacts/api-server/src/lib/pdf-processor.ts:
+    • Real limitation: Tesseract OCR scanned-PDF fallback is limited to first 8 pages only (line ~2647: -l 8)
+    • Real limitation: LibreOffice operations have 120s timeout; first-run model download has 5-min timeout (line ~1698)
+    • Used in: Ch.9.1, Ch.12.2
+From artifacts/clarity-backend/doc_intelligence.py:
+    • Real limitation: image files (JPEG, PNG) require Azure Document Intelligence; returns clear ValueError when Azure not configured — local fallback (python-docx/pdfplumber) does NOT cover images
+    • Real limitation: local fallback for PDFs uses pdfplumber which may miss complex layouts
+    • Used in: Ch.9.3, Ch.12.2
+From artifacts/clarity-backend/main.py:
+    • Design decision: ContentSafetyFlagged returns HTTP 200 (intentional — error codes feel alarming in accessibility apps, line ~201) — non-standard but purposeful
+    • Used in: Ch.12.2
+From artifacts/noversa-latex/src/components/ui/sidebar.tsx:
+    • Real limitation: Tailwind v3.4 doesn't support "in-" selectors — rail sidebar won't render perfectly on some browsers
+    • Used in: Ch.12.2
+From all package.json files:
+    • Extract real version numbers for Technology Stack table (Ch.6.9) and Ch.3
+
+Step 3 — Capture Live Screenshots (25+ total)
+Use the screenshot tool. Save as JPG to scripts/assets/screenshots/. Each screenshot is placed at its correct location in the Word document with Figure number + caption + academic paragraph.
+Noversa Chat / PDF Assistant (previewPath: /)
+Filename
+Where embedded
+What to capture
+chat-landing.jpg
+Ch.1, Ch.9.1
+Landing page — hero section, feature tiles, navigation
+chat-login.jpg
+Ch.9.1
+Login form with Noversa branding
+chat-home.jpg
+Ch.1, Ch.9.1
+Chat home — quick-select tool tiles visible
+chat-conversation.jpg
+Ch.9.1, Ch.13
+Active AI conversation in Arabic/English
+chat-file-upload.jpg
+Ch.9.1
+File upload area with PDF attached, metadata shown
+chat-tool-ready.jpg
+Ch.9.1, Ch.13
+AI emitting tool-ready response + action button
+chat-result.jpg
+Ch.9.1, Ch.13
+Completed PDF job with download button visible
+chat-options.jpg
+Ch.9.1
+AI showing clickable [OPTIONS] buttons for parameter choice
+chat-history.jpg
+Ch.9.1
+File/job history list page
+chat-tools.jpg
+Ch.1.6, Ch.9.1
+Tools library grid — all 10+ PDF tool cards
+Noversa LaTeX Editor (previewPath: /noversa-latex)
+Filename
+Where embedded
+What to capture
+latex-home.jpg
+Ch.1.7, Ch.9.2
+Documents dashboard/list
+latex-editor.jpg
+Ch.9.2, Ch.13
+Monaco editor left panel with LaTeX code
+latex-preview.jpg
+Ch.9.2
+KaTeX live preview right panel
+latex-ai-panel.jpg
+Ch.9.2, Ch.13
+NovaTeX AI sidebar open with GPT suggestion
+latex-smart-apply.jpg
+Ch.9.2
+Smart Apply buttons (Append / Replace) visible
+latex-export.jpg
+Ch.9.2
+Export menu open showing PDF/Word/LaTeX options
+Noversa CalmFlow (previewPath: /clarity-frontend)
+Filename
+Where embedded
+What to capture
+calmflow-home.jpg
+Ch.1.8, Ch.9.3
+CalmFlow dashboard / home screen
+calmflow-pebble.jpg
+Ch.9.3, Ch.13
+Pebble AI chat with calm response visible
+calmflow-decompose.jpg
+Ch.9.3, Ch.13
+Goal decomposed into action-verb tasks list
+calmflow-timer.jpg
+Ch.9.3
+Focus timer with Framer Motion breathing glow
+calmflow-summary.jpg
+Ch.9.3
+Document summary showing HIGH/MEDIUM/LOW priority tiers
+calmflow-settings.jpg
+Ch.9.3
+User preference settings (font, color, communication style)
+Noversa Mobile — Expo
+Filename
+Where embedded
+What to capture
+mobile-home.jpg
+Ch.1, Ch.7
+Mobile home screen with Noversa branding
+mobile-chat.jpg
+Ch.7
+Mobile chat interface
+Appendix D Screenshots (user manual visual guide)
+Filename
+Step
+What to capture
+manual-step1.jpg
+Step 1
+Chat home — user about to type
+manual-step2.jpg
+Step 2
+User typed "compress this PDF" — AI response visible
+manual-step3.jpg
+Step 3
+File upload area after message — PDF attached
+manual-step4.jpg
+Step 4
+AI [TOOL_READY] response with "Compress Now" button
+manual-step5.jpg
+Step 5
+Job processing / progress state
+manual-step6.jpg
+Step 6
+Completed — download button with file size comparison
+
+Step 4 — Generate All 32+ Diagrams (SVG→PNG, all color, all in scripts/assets/diagrams/)
+Color theme: Navy #1a3a5c, Teal #2a9d8f, Amber #e9c46a, Light-gray #f0f4f8, White boxes, Dark-gray #333 text. All text minimum 12px. Arrow heads solid black. All diagrams 1200×800px minimum.
+Chapter 1 Diagrams
+Figure
+Filename
+Content
+1.1
+fig-1-1-platform-overview.png
+Noversa AI 3-module map: Chat (Navy) + LaTeX (Teal) + CalmFlow (Amber) connected under one platform umbrella
+1.2
+fig-1-2-problem-gap.png
+Problem space: left column = existing tools (ChatGPT/iLovePDF/Overleaf) with ✗ markers; gap arrow; right = Noversa AI with ✓ markers
+Chapter 3 Diagrams
+Figure
+Filename
+Content
+3.1
+fig-3-1-ai-pipeline.png
+AI Integration Pipeline: User Input → Prompt Engine (SYSTEM_PROMPT + DECISION TABLE) → GPT-4o (Azure) → SSE stream → [TOOL_READY] parser → Tool Dispatcher → pdf-lib/LibreOffice/Tesseract → Result → 24h Delete
+3.2
+fig-3-2-agile-sprints.png
+Agile sprint timeline bar chart: Sprint 1 Auth → Sprint 2 Chat AI → Sprint 3 LaTeX CRDT → Sprint 4 CalmFlow → Sprint 5 Testing/Deployment
+3.3
+fig-3-3-file-pipeline.png
+File Processing Pipeline flow: Upload → Zod Validate → AES-256 Encrypt → Azure Blob → DB Queue → Worker Execute → Store Output → SSE Notify → 24h Cron Delete
+3.4
+fig-3-4-tech-stack.png
+Technology pyramid: Layer 1 Frontend (React 18/Vite/Tailwind/Framer Motion), Layer 2 API (Express 5/Node.js 24/Drizzle ORM), Layer 3 AI (Azure OpenAI GPT-4o/gpt-oss-120b), Layer 4 Storage (PostgreSQL/Azure Blob/Cosmos DB), Layer 5 Tools (pdf-lib/LibreOffice/Tesseract)
+Chapter 4 Diagrams
+Figure
+Filename
+Content
+4.1
+fig-4-1-schedule-gantt.png
+Gantt chart with 6 phases (Planning/Analysis/Design/Implementation/Testing/Deployment) across months with colored bars
+4.2
+fig-4-2-cashflow-bep.png
+5-year cumulative cash flow line chart showing BEP crossover year (Year 0 negative investment, rises to positive)
+Chapter 5 Diagrams
+Figure
+Filename
+Content
+5.1
+fig-5-1-stakeholder-context.png
+Stakeholder context: center system boundary box; 6 external roles positioned around it with labeled interaction arrows
+5.2
+fig-5-2-re-process.png
+Requirements Engineering process: Elicitation → Analysis → Specification → Validation → Management (cyclical arrows)
+Chapter 6 Diagrams
+Figure
+Filename
+Content
+6.1
+fig-6-1-arch-layers.png
+5-layer architecture stack: Presentation (Navy) → API Gateway / Reverse Proxy (Teal) → Service Layer (Amber) → AI Orchestration (Navy light) → Data Layer (Teal light)
+6.2
+fig-6-2-system-context.png
+System context: dashed boundary; inside = React + Express + FastAPI + Yjs WS + Job Worker; outside = Azure OpenAI / Blob / Doc Intelligence / TTS / Content Safety / Cosmos DB / PostgreSQL
+6.3
+fig-6-3-service-decomp.png
+5 service boxes: Auth Service / File+PDF Service / AI Chat Service / LaTeX+Yjs Service / CalmFlow Service — each with its DB tables listed below
+6.4
+fig-6-4-ai-orchestration.png
+AI Orchestration sequence: Intent Classifier → Prompt Router → Tool Selector → Context Manager → GPT-4o → [TOOL_READY] emitter
+6.5
+fig-6-5-context-memory.png
+Context Memory: conversations table + messages table → history window injection; file metadata injection per message; Pebble Cosmos DB onboarding preferences
+6.6
+fig-6-6-event-flow.png
+3-lane event flow diagram: Lane 1 PDF Chat (User→API→GPT→Tool→SSE→Download→Delete); Lane 2 LaTeX (Edit→Yjs→DB); Lane 3 CalmFlow (Goal→Decompose→Tasks→Timer→Nudge)
+6.7
+fig-6-7-data-lifecycle.png
+Data lifecycle swimlane: User lane / API lane / Azure Blob lane / DB lane — showing file from upload to 24h deletion
+6.8
+fig-6-8-security-arch.png
+Security layers: outer = HTTPS/TLS; middle = bcrypt 12-round + httpOnly cookie + Zod validation + RBAC; inner = AES-256 Blob + Content Safety + session expiry
+Chapter 7 Diagrams (Database Design)
+Figure
+Filename
+Content
+7.1
+fig-7-1-er-diagram.png
+Full ER diagram: tables users/conversations/messages/files/jobs/latex_documents/tasks/goals — all columns with types, PK (gold star), FK (teal arrows), cardinality notation — large, full-page width
+Chapter 9 Diagrams (Implementation)
+Figure
+Filename
+Content
+9.1
+fig-9-1-chat-api-flow.png
+Chat API Flow: DECISION TABLE match → intent confirmed → [TOOL_READY:{tool,params}] emission → dispatch → pdf-lib/LibreOffice/Tesseract execution → blob store → SSE toolReady → frontend submitJobsForIds
+9.2
+fig-9-2-error-handling.png
+Error Handling: 3 retry paths with exponential backoff (1s/2s/4s); SSE heartbeat ping every 15s; user-facing safe messages; job failure state preserved in DB
+9.3
+fig-9-3-omml-pipeline.png
+OMML Export Pipeline: LaTeX source → regex capture math → katex.renderToString({output:"mathml"}) → convNode() transform table (mfrac→m:f, msup→m:sSup, msqrt→m:rad, mfenced→m:d) → JSZip unpack .docx → inject OMML into word/document.xml → repack → download
+9.4
+fig-9-4-calmflow-flow.png
+Noversa CalmFlow technical flow: User input → Azure Content Safety screen → Pebble prompt engine (12-block rules) → GPT response → ###ACTIONS parser → UI routing OR task creation; parallel: Document upload → Azure Doc Intelligence OCR → SSE streaming summary → HIGH/MEDIUM/LOW tier highlights
+9.5
+fig-9-5-yjs-crdt.png
+Yjs CRDT: Y.Doc in memory → y-monaco editor binding → y-websocket broadcast → awareness protocol (cursor positions) → 2s debounce → PostgreSQL binary state persist
+Chapter 10 DFD Diagrams (John Wiley / Dr. Nesma Ebrahim symbols)
+DFD symbols: external entity = rectangle, process = rounded rectangle, data store = open-ended horizontal rectangle, flow = labeled arrow.
+Figure
+Filename
+Content
+10.1
+fig-10-1-dfd-context.png
+Context Diagram: 1 central process "0 — Noversa AI System"; entities: User, Azure OpenAI, Azure Blob, Azure Cognitive Services, PostgreSQL; all labeled data flows
+10.2
+fig-10-2-dfd-level0.png
+Level 0: processes 1.0 Auth, 2.0 File Management, 3.0 PDF Processing, 4.0 LaTeX Collaboration, 5.0 CalmFlow; stores D1-Users, D2-Files, D3-Jobs, D4-Documents, D5-Tasks, D6-Messages
+10.3
+fig-10-3-dfd-pdf.png
+Level 1 — PDF Processing (3.0): 3.1 Receive Request → 3.2 Detect Intent → 3.3 Prompt for File → 3.4 Execute Tool → 3.5 Store Output → 3.6 Return Result; stores D2-Files, D3-Jobs
+10.4
+fig-10-4-dfd-calmflow.png
+Level 1 — Noversa CalmFlow (5.0): 5.1 Screen Input → 5.2 Process with Pebble → 5.3 Parse Actions → 5.4 Decompose Goals → 5.5 Summarize Document → 5.6 Manage Timer; store D5-Tasks
+Chapter 11 Activity Diagrams (UML: filled-circle start, rounded-rect action, diamond decision, thick-bar fork/join, bull's-eye end)
+Figure
+Filename
+Content
+11.1
+fig-11-1-activity-auth.png
+User Registration & Authentication: enter email+password → validate with Zod → check duplicate → bcrypt 12-round hash → insert DB → issue httpOnly cookie → redirect to /chat; error paths for duplicate email and wrong password
+11.2
+fig-11-2-activity-chat.png
+AI Chat PDF Processing: type message → GPT intent detection → [TOOL_READY] detected? → fork bar (Mode B: parallel fan-out per file) → execute tool → join bar → store result → SSE notify → download available → 24h deletion cron
+11.3
+fig-11-3-activity-latex.png
+LaTeX Real-Time Collaboration: fork for parallel user edits → Yjs CRDT merge join (convergence guaranteed) → y-websocket broadcast → 2s debounce save to PostgreSQL → Smart Apply branch (Append vs Replace) → preview re-render
+Chapter 12 Diagrams (Testing)
+Figure
+Filename
+Content
+12.1
+fig-12-1-vmodel.png
+V-Model: left descending side (Requirements Spec → System Design → Architecture → Module Design → Coding); right ascending side (UAT → System Test → Integration Test → Unit Test → Code); horizontal arrows linking each level
+Chapter 13 Diagrams (Results)
+Figure
+Filename
+Content
+13.1
+fig-13-1-performance.png
+Grouped bar chart: AI intent latency (<3s), PDF processing time by tool type, LaTeX preview render (<2s), CalmFlow decompose time — with NFR target lines overlaid
+13.2
+fig-13-2-before-after.png
+Before/After side-by-side: left = manual workflow (3+ tools, 30–45min, context switches, error-prone); right = Noversa platform (<5min, 1 platform, AI-guided) — answering RQ1
+13.3
+fig-13-3-ai-accuracy.png
+Horizontal bar chart: accuracy % per intent category — compress/merge/split/protect/unlock/rotate/OCR/pdf-to-word/word-to-pdf/extract-pages/delete-pages/watermark/highlight/annotate/LaTeX-help — showing 15+ categories
+Appendix C
+Figure
+Filename
+Content
+App.C
+fig-7-1-er-diagram.png
+Full ER diagram (same file as Figure 7.1 — reproduced here for reader convenience): tables users/conversations/messages/files/jobs/latex_documents/tasks/goals — all columns with types, PK (gold), FK (teal arrows), cardinality notation
+
+Step 5 — Front Matter
+Cover Page layout — fully in ENGLISH:
+[Damietta University logo — 4cm left]     [FCAI circular seal — 4cm right]
+             Damietta University
+   Faculty of Computers and Artificial Intelligence
+          Department of Information Systems
+        Graduation Project for the Diploma
+────────────────────────────────────────
+                Noversa AI
+ An Integrated Platform for Document Intelligence,
+      Scientific Writing, and Cognitive Support
+────────────────────────────────────────
+    Prepared by: Taha Mahmoud Metwally Nour El-Dein
+        Supervised by: Dr. Ayatallah Gamal Abbas
+             Academic Year: 2025 – 2026
+Rules for cover page implementation:
+    • Everything in English — no Arabic text anywhere on the cover page
+    • "Noversa AI" is centered, Navy #1a3a5c, 22pt bold
+    • Subtitle "An Integrated Platform…" centered, 13pt, Teal #2a9d8f, italic
+    • University / Faculty / Department lines: centered, 14pt bold Navy
+    • Divider lines: thin horizontal rules
+    • Both logos on the same row: Damietta University logo left 4cm, FCAI seal right 4cm
+    • Student name, supervisor, year: 12pt, centered
+
+Dedication page — use this EXACT text verbatim:
+With profound gratitude, love, and respect, I dedicate this work to my beloved family.
+To my father, Professor Dr. Mahmoud Metwally Nour El-Dein, whose wisdom, guidance, integrity, and unwavering dedication to knowledge have been a constant source of inspiration throughout my life.
+To my beloved mother, Mrs. Hanan Youssef Marzouk, whose unconditional love, endless sacrifices, patience, prayers, and boundless support have been the foundation of my strength, perseverance, and ambitions.
+To my dear siblings, for their encouragement, understanding, and continuous presence throughout every challenge and achievement.
+Your belief in me, your sacrifices, and your unwavering support have made this achievement possible.
+This work is a humble expression of my deepest gratitude, admiration, respect, and love for everything you have given me.
+
+Acknowledgment page — use this EXACT text verbatim, then place ISSC stamp (4cm centered) below:
+I would like to express my sincere gratitude and appreciation to Ras Al-Bar Higher Institute for Specific Studies & Computers (ISSC), my academic home, from which I proudly graduated with Distinction and Honors (2020–2024), and where I am honored to serve as a Teaching Assistant.
+My deepest thanks to the institute for providing me with an inspiring academic environment, invaluable learning opportunities, and a platform that allowed me to prove myself, grow professionally, and pursue excellence in education, research, and innovation.
+I would also like to extend my heartfelt appreciation to the Institute Administration and Management for their continuous support, encouragement, and dedication to maintaining an environment that fosters academic excellence, professional development, and innovation.
+I am profoundly grateful to all my professors, mentors, supervisors, colleagues, and everyone who contributed, directly or indirectly, to my academic and professional journey.
+Their guidance, trust, encouragement, and support have played a significant role in shaping this achievement.
+[ISSC logo stamp — centered, 4cm]
+
+Approval / Signature Page:
+Role
+Name
+Signature
+Date
+Member of Discussion Committee
+Dr. Amira Siddiq Elzeiny
+_____________
+//2026
+Member of Discussion Committee
+Dr. Nesma Ebrahim Hassassin
+_____________
+//2026
+Supervisor & Member
+Dr. Ayatallah Gamal Abbas
+_____________
+//2026
+
+Remaining front matter pages in this exact order (all in English except Arabic Abstract):
+    1. Declaration of Originality — "I hereby declare that this thesis is my own original work…" + student name + date + signature line
+    2. Approval / Signature Page (Discussion Committee table)
+    3. Dedication
+    4. Acknowledgment + ISSC stamp
+    5. Arabic Abstract (RTL, Arabic font, 4 paragraphs — the only Arabic page)
+    6. English Abstract (4 paragraphs, no bullet points)
+    7. Table of Contents (dot leaders, page numbers)
+    8. List of Figures (50+ entries — all Figure X.Y entries in chapter order)
+    9. List of Tables (18+ entries)
+    10. List of Abbreviations / Acronyms (2-column table, 30+ terms: AI, API, AES, BEP, CRDT, DFD, FR, GPT, HCI, JWT, LLM, MathML, NFR, NLP, NPV, OCR, OMML, OT, RBAC, ROI, SDLC, SSE, SRS, TTS, UAT, UDL, UML, Yjs, Zod)
+
+Step 6 — Chapters 1–3
+Chapter 1: Background, Problem Statement (3 pillars with Sweller/Lottridge/Mark 2005 citations), RQ1–RQ4, Scope, Noversa AI platform overview + Figure 1.1 + Figure 1.2, Section 1.6 Noversa Chat (DECISION TABLE detail, multi-language, tool count), Section 1.7 Noversa LaTeX (Monaco, Yjs CRDT, OMML pipeline), Section 1.8 Noversa CalmFlow (Pebble AI companion, Content Safety, Document Intelligence, Focus Timer), Goals table, Report Structure. Screenshots chat-landing.jpg, calmflow-home.jpg, latex-editor.jpg embedded here as intro evidence.
+Chapter 2 — Literature Review (critical and comparative — every source connects to a gap):
+    • 2.2 Cognitive Load (Sweller 1988, Lottridge 2016, Mark 2005 + Mark 2008) → 2.2 cites the "20–40% time lost to context-switching" finding from Mark 2005 (fragmented work), and Mark 2008 (interruption recovery cost "up to 23 min") — both from the same Gloria Mark research group → Gap: no existing tool unifies AI + document execution in one interface to eliminate switching
+    • 2.3 AI/NLP in Documents (Vaswani 2017 Transformer architecture as foundation for GPT, Brown 2020 GPT-3, Wei 2022 CoT, OpenAI 2023 Function Calling) → Comparison Table: ChatGPT | iLovePDF | Adobe Acrobat | Noversa Chat — columns: Natural Language Intent / Binary File Execution / Persistent Context Memory / Multi-Language / Automated Tool Chaining. Scientific explanation of ChatGPT's limitations: Vaswani et al. (2017) define the Transformer architecture — a sequence-to-sequence text model with no native file system or execution capability; Brown et al. (2020) establish that GPT-3/4 inherits this text-in/text-out constraint with no persistent state; OpenAI (2023) function calling protocol requires the client application to call the function and pass the result back — there is no automation — the user must still operate the tool themselves; Bubeck et al. (2023, "Sparks of AGI") demonstrate that GPT-4 hallucinates on structured, verifiable tasks without external grounding (e.g. file size, page count, processing status); the Noversa [TOOL_READY] protocol addresses all three gaps by automatically dispatching pdf-lib/LibreOffice execution, uploading the result to Azure Blob, and delivering the download link via SSE without any manual step.
+    • 2.4 Mathematical Equation Interoperability gap: existing LaTeX editors either render equations as PNG images (losing editability in Word) or require MathType plugins; no open-source solution performs fully correct LaTeX→OMML conversion preserving all structure types (n-ary operators, matrices, nested scripts, radicals with degree). Noversa LaTeX fills this gap with the custom convNode() pipeline.
+    • 2.5 CRDT vs OT (Ellis 1989, Shapiro 2011, Kleppmann 2017) → OT requires server-side lock management and a single point of failure (Overleaf's architecture); CRDTs guarantee convergence mathematically without coordination → Noversa LaTeX's advantage
+    • 2.6 Neuro-Inclusive Design & Cognitive Support (Rose 2002 UDL, Rello 2013 dyslexia fonts, Lottridge 2016 cognitive load in apps, Mark 2008 interruption cost) → Scientific gap: existing productivity apps (Notion, Todoist, Monday.com) were designed for neurotypical workflows — they add structure by demanding more decisions, display everything at once, measure incomplete progress, and use alarming language that increases anxiety (Lottridge 2016). ChatGPT responses are long, may be blunt or dismissive, have no calibrated tone for neurodiverse users, and hallucinate (Bubeck 2023) — producing confident wrong answers that are especially harmful to users who struggle to fact-check. No existing tool applies Universal Design for Learning (Rose 2002) principles to AI conversation design. Noversa CalmFlow fills this gap with: neurodiverse-specific color palettes (no red), lowercase calm voice, one-question-at-a-time via [SPLIT], breathing animations, bionic reading mode, time-of-day adaptive themes, and Azure Content Safety layer that absorbs alarm before reaching the user.
+    • 2.7 Summary Gap Analysis Table (6 rows × 6 columns: Gap | Existing Tools | Limitation | Noversa Module | Solution | Citation)
+Chapter 3: Agile/Iterative rationale + Figure 3.2 sprint timeline, API-first design (OpenAPI lib/api-spec → Orval → React Query hooks + Zod schemas), AI Integration Pipeline + Figure 3.1, CRDT approach + Figure 9.5 reference, Error Handling strategy, File Processing pipeline + Figure 3.3, Technology stack + Figure 3.4.
+
+Step 7 — Chapters 4–5
+Chapter 4 — Feasibility Study: 6 types. Economic section: 4-step analysis with costs/benefits table (development EGP/USD estimates + Azure pricing: Domain $12/yr, App Service B2 $75/mo, GPT-4o $0.03/1K tokens, Blob $0.018/GB/mo, Doc Intelligence $1.50/1000 pages, PostgreSQL $25/mo), value table, 5-year cash flow table, ROI formula box with result, BEP cumulative table + Figure 4.2 chart, NPV/DCF table (r=10%) with year-by-year discounted PV.
+Chapter 5 — Requirements Engineering: IEEE-STD-1220-1998, RE process + Figure 5.2, Stakeholder table (6 roles) + Figure 5.1, User vs System requirements (9 rows, 3 per module), Complete FR-1…38 table, Complete NFR-1…22 table.
+
+Step 8 — Chapter 6: System Architecture
+Sections 6.1–6.10. All 8 architecture diagrams embedded at their subsection. Formal REST API table (25+ endpoints: Method | Path | Auth | Request Schema | Response Schema). Service↔Database matrix table. Technology Stack table (real version numbers from package.json). Security architecture section.
+
+Step 9 — Chapter 7: Database Design (NEW — standalone chapter)
+Opens with Figure 7.1 ER diagram (same image reproduced in Appendix C for reader convenience).
+    • 7.1 Database Technology Choice: PostgreSQL + Drizzle ORM rationale — type-safe schema, zero-runtime overhead, native JS/TS migrations
+    • 7.2 Schema Design — each table with full column list, data type, constraints, purpose:
+        ◦ users — id, email, password_hash, name, role, created_at
+        ◦ conversations — id, user_id (FK→users), title, created_at
+        ◦ messages — id, conversation_id (FK→conversations), role (user/assistant/tool), content, created_at
+        ◦ files — id, user_id (FK→users), original_name, stored_name, mime_type, size_bytes, file_path, created_at
+        ◦ jobs — id, user_id (FK→users), tool_id, status (queued/processing/completed/failed), input_file_id (FK→files), output_file_id (FK→files), parameters (jsonb), created_at, updated_at
+        ◦ latex_documents — id, user_id (FK→users), title, content (text), yjs_state (bytea — binary Yjs document snapshot), created_at, updated_at
+        ◦ tasks (CalmFlow) — id, user_id (FK→users), goal_id (FK→goals), label, status, due_date, created_at
+        ◦ goals (CalmFlow) — id, user_id (FK→users), title, granularity, created_at
+    • 7.3 Relationships & Cardinality — ER narrative: one user → many conversations, many files, many jobs, many latex_documents, many goals; one goal → many tasks; one job → one input file + one output file
+    • 7.4 Data Integrity — FK cascade rules, NOT NULL constraints, JSONB for flexible tool parameters
+    • 7.5 Drizzle ORM Integration — schema-as-code, drizzle-zod for automatic Zod validation schemas from DB schema, push vs migrate workflow
+    • 7.6 CalmFlow External Storage (Azure Cosmos DB) — Pebble onboarding preferences, user personality profile, communication style — stored separately from PostgreSQL for privacy boundary
+    • Figure 7.1 ER diagram embedded here (large, full-page width)
+
+Step 10 — Chapter 8: User Interface Design (NEW — standalone chapter)
+This chapter documents the deliberate UI/UX decisions across all three modules with screenshots as primary evidence.
+    • 8.1 Design Philosophy & System — shared design tokens: Navy #1a3a5c / Teal #2a9d8f / Amber #e9c46a / Light-gray #f0f4f8; Times New Roman for print, Inter/system-ui for web; shadcn/ui component library + Tailwind CSS + Framer Motion animations
+    • 8.2 Noversa Chat UI — screenshots chat-landing.jpg, chat-home.jpg, chat-conversation.jpg, chat-tool-ready.jpg, chat-result.jpg; design decisions: SSE real-time streaming visible in UI, inline action buttons vs external links, file upload drag-and-drop in chat context, tool tiles quick-select
+    • 8.3 Noversa LaTeX UI — screenshots latex-editor.jpg, latex-preview.jpg, latex-ai-panel.jpg, latex-smart-apply.jpg, latex-export.jpg; design decisions: Monaco editor split-pane, KaTeX live preview sync, Smart Apply (Append vs Replace) choice to avoid overwriting user work
+    • 8.4 Noversa CalmFlow UI — Neurodiverse Design System — this is the most documented section:
+        ◦ Complete design decision table (10 rows): Design Choice | Rationale | Academic Basis — No red / Lowercase voice / One question ([SPLIT]) / Breathing animations / 4 time-of-day themes / No gamification / Escape hatch / Font choice (Lexend / Atkinson Hyperlegible / OpenDyslexic) / Bionic reading / Personalized granularity
+        ◦ Screenshots: calmflow-home.jpg, calmflow-pebble.jpg, calmflow-timer.jpg, calmflow-settings.jpg
+        ◦ Framer Motion animation choices: breathing glow (scale 1.0→1.08→1.0, 4s ease-in-out, infinite) for focus mode; fade-in for message appearance; no abrupt transitions
+    • 8.5 Responsive Design — mobile-first considerations; Expo mobile screenshots mobile-home.jpg, mobile-chat.jpg
+    • 8.6 Accessibility — WCAG 2.1 AA compliance notes; keyboard navigation; screen reader support; contrast ratios
+
+Step 11 — Chapter 9: Implementation
+Sections 9.1–9.3. All 5 implementation diagrams embedded. Screenshots embedded at each subsection.
+    • 9.1 Noversa Chat — AI-Driven PDF Workflow: Real DECISION TABLE Arabic/English phrases quoted from openai.ts. [TOOL_READY] and [OPTIONS] protocol definitions. Mode A (merge) vs Mode B (applyToAll fan-out) logic. Figure 9.1 embedded. Screenshots chat-conversation.jpg, chat-tool-ready.jpg, chat-result.jpg, chat-options.jpg.
+    • 9.2 Noversa LaTeX — Real-Time Collaboration & OMML Export: Two sub-sections:
+        ◦ 9.2.1 Yjs CRDT Collaboration: Real yjs-server.ts debounce + awareness protocol. Figure 9.5 embedded. Screenshots latex-editor.jpg, latex-preview.jpg.
+        ◦ 9.2.2 Mathematical Equation Export Pipeline (LaTeX → Word OMML) — major innovation section:
+            ▪ Problem: existing tools export math as PNG images (lose Word editability) or require paid MathType plugin
+            ▪ Full pipeline step by step:
+                a. Token injection (NVRXB display / NVRXI inline)
+                b. KaTeX MathML render (renderToString({output:"mathml"}))
+                c. DOMParser → live DOM tree
+                d. convNode() recursive transformer — Table 9.x: MathML→OMML Mapping (15 rows: MathML Element | OMML Element | Notes)
+                e. convChildren() n-ary operator absorption (∑ ∏ ∫ → m:nary)
+                f. JSZip post-processing: unpack .docx → inject <m:oMath> → repack
+            ▪ Figure 9.3 OMML pipeline diagram embedded. Screenshots latex-export.jpg, latex-smart-apply.jpg
+            ▪ Academic significance: natively editable Word equations — no plugin, no image fallback
+    • 9.3 Noversa CalmFlow — Neurodiverse Cognitive Support:
+        ◦ Pebble system prompt architecture: 12-block rules, ###ACTIONS parser, content safety absorption (HTTP 200 design decision)
+        ◦ _DECOMPOSER_SYSTEM pipeline: granularity levels, action-verb tasks, "NEVER alarming language" rule
+        ◦ Document Intelligence OCR pipeline for document summarisation
+        ◦ Figure 9.4 embedded. Screenshots calmflow-decompose.jpg, calmflow-summary.jpg.
+
+Step 12 — Chapter 10: Data Flow Diagrams
+Intro paragraph (DFD methodology, decomposition, balancing rule) + DFD symbols reference table + Figures 10.1–10.4 each with full academic paragraph describing every process, data store, and labeled flow.
+
+Step 13 — Chapter 11: Activity Diagrams
+Intro paragraph (business process modeling, UML notation per Dr. Nesma curriculum) + symbols reference table + Figures 11.1–11.3 each with full academic paragraph.
+
+Step 14 — Chapter 12: Testing
+Opens with Figure 12.1 V-Model diagram. Seven distinct testing sections:
+    1. Unit Testing — 20+ row table (Test ID | FR Ref | Module | Endpoint/Function | Input | Expected Output | Result)
+    2. Integration Testing — AI intent routing end-to-end, upload→job→result pipeline, Yjs two-client sync, Noversa CalmFlow decompose→Cosmos DB save
+    3. Load Testing — 10 / 50 / 100 / 200 concurrent users table (Avg ms | Max ms | Error Rate | Status)
+    4. User Acceptance Testing (UAT) — 5+ scenarios: compress a PDF, collaborate on LaTeX, decompose a study goal, summarize a lecture upload, complete a focus timer session
+    5. UX/Usability Testing — Feature | Ease-of-use (1–5) | Error Rate | Comments
+    6. AI Accuracy Testing — 15+ intent categories from the DECISION TABLE with Samples | Correct | Incorrect | Accuracy%
+    7. Security Testing — auth bypass, file access control, Zod validation, session cookie flags
+Section 12.9: Requirements Traceability Matrix — full table: FR/NFR ID | Description | Test ID | Test Type | Status (all FR-1…38 + NFR-1…22).
+
+Step 15 — Chapter 13: Results and Analysis
+Standalone chapter, new page, heading "Chapter 13: Results and Analysis".
+    • 13.1 System Performance Metrics — table: AI intent latency, PDF tool times, LaTeX preview render, Pebble response time, SSE first-byte — vs NFR targets. Figure 13.1 embedded.
+    • 13.2 Workflow Comparison — Before vs After — table: Task | Manual Process | Manual Time | Tool Count | Noversa Process | Noversa Time | Improvement. Figure 13.2 embedded. Answers RQ1.
+    • 13.3 Scientific Feature Comparison Tables:
+        ◦ Noversa Chat vs ChatGPT vs iLovePDF vs Adobe Acrobat: Natural Language / File Execution / Automated Pipeline / Context Memory / Arabic Support / File Chaining / Privacy. ChatGPT: ✓ NL but ✗ File Execution (Brown 2020), ✗ Automated Pipeline (OpenAI 2023), Partial Context (Bubeck 2023).
+        ◦ Noversa LaTeX vs Overleaf vs TeXstudio: Cloud / CRDT / AI Assistant / OMML Export / Arabic UI. Overleaf = OT-based, server-dependent (Ellis 1989 gap).
+        ◦ Noversa CalmFlow vs Notion vs Todoist vs Monday.com: AI Companion / Neuro-inclusive / UDL / OCR / Focus Timer / Content Safety. All competitors ✗ accessibility (Rose 2002 gap).
+    • 13.4 Research Questions — Evidence-Based Answers: RQ1–RQ4 each with quantitative data
+    • 13.5 Key Achievements Summary — 8–10 measurable achievements
+    • Screenshots chat-result.jpg, calmflow-decompose.jpg, latex-ai-panel.jpg as evidence.
+
+Step 16 — Cross-Reference Consistency Check
+Before writing any chapter text, verify that:
+    • All figure references inside chapter prose match the fig-XX-Y-name.png filenames and Figure numbers in the diagrams table (e.g. DFDs referenced as "Figure 10.1–10.4", Activity Diagrams as "Figure 11.1–11.3", V-Model as "Figure 12.1", Results charts as "Figure 13.1–13.3")
+    • All chapter cross-references (e.g. "see Chapter 7, Section 7.2.2") use the final chapter numbers (Ch.1–Ch.14)
+    • All screenshot references in Ch.9, Ch.13, Appendix D use correct filenames from Step 3 screenshot table
+    • All FR/NFR IDs referenced in the Traceability Matrix match the IDs in the FR/NFR tables in Chapter 5
+
+Step 17 — Chapter 14: Discussion, Limitations, and Recommendations
+14.1 Discussion — how results confirm the gap analysis from Chapter 2; RQ interpretations relative to literature.
+14.2 Limitations — sourced from real code issues, not generic statements:
+#
+Limitation
+Source in Codebase
+L-1
+OCR limited to first 8 pages for scanned PDFs: Tesseract fallback uses -l 8 flag in pdf-processor.ts (~line 2647) to bound cost — full-document OCR not yet supported
+api-server/src/lib/pdf-processor.ts
+L-2
+Image files in CalmFlow require Azure OCR: doc_intelligence.py raises ValueError for JPEG/PNG when Azure Doc Intelligence is not configured — local fallback (pdfplumber/python-docx) cannot handle images
+clarity-backend/doc_intelligence.py
+L-3
+HTTP 200 returned for safety-blocked responses: main.py line ~201 — ContentSafetyFlagged returns status 200 intentionally ("error codes feel alarming in accessibility apps") — non-standard HTTP behavior that may confuse API consumers
+clarity-backend/main.py
+L-4
+Yjs in-memory document map not persisted across server restarts: yjs-server.ts holds a Map<docId, {doc, saveTimer}> in process memory — on server restart, the map is rebuilt from PostgreSQL, which adds cold-start latency for active documents
+api-server/src/lib/yjs-server.ts
+L-5
+LaTeX sidebar CSS incompatibility: sidebar.tsx comment — "Tailwind v3.4 doesn't support 'in-' selectors. So the rail won't work perfectly" — sidebar rail has known rendering imperfection on some browsers
+noversa-latex/src/components/ui/sidebar.tsx
+L-6
+LibreOffice cold-start and timeout constraints: pdf-processor.ts — first-run model download timeout is 300,000ms (5 min); individual operations timeout at 120,000ms — cold containers will fail large file conversions
+api-server/src/lib/pdf-processor.ts
+L-7
+Single cloud vendor dependency: All AI services (GPT, Document Intelligence, Content Safety, TTS, Blob) depend on Azure — no offline fallback or alternative provider configured
+Architecture-wide
+L-8
+Expo mobile app is prototype stage: noversa-mobile artifact exists but package version mismatches exist — not production-ready
+noversa-mobile/package.json
+L-9
+GPT intent hallucination risk: DECISION TABLE in openai.ts handles 25+ intent categories — rare or ambiguous phrasings (e.g. mixed Arabic/English slang) may be mis-routed; no confidence threshold exposed to the user
+api-server/src/routes/openai.ts
+14.3 Future Work: Arabic NLP fine-tuning for intent routing, WebAssembly offline PDF processing (remove LibreOffice dependency), browser extension, hospital EHR integration, Expo mobile production release, confidence threshold UI for AI intent.
+14.4 Conclusion — one-page summary paragraph.
+
+Step 18 — References (22+ IEEE-format, real and verifiable)
+All references formatted as: [N] Author(s), "Title," Journal/Publisher, vol., no., pp., year.
+#
+Citation Key
+Full Reference
+1
+Sweller 1988
+J. Sweller, "Cognitive load during problem solving: Effects on learning," Cognitive Science, vol. 12, no. 2, pp. 257–285, 1988.
+2
+Lottridge 2016
+D. Lottridge et al., "Multitasking and cognitive load in interface design," Human Factors, vol. 58, pp. 1–22, 2016.
+3
+Mark 2005
+G. Mark, V. M. Gonzalez, and J. Harris, "No task left behind? Examining the nature of fragmented work," in Proc. ACM CHI, pp. 321–330, 2005.
+4
+Mark 2008
+G. Mark, D. Gudith, and U. Klocke, "The cost of interrupted work: More speed and stress," in Proc. ACM CHI, pp. 107–110, 2008.
+5
+Brown 2020
+T. B. Brown et al., "Language models are few-shot learners," in Proc. NeurIPS, vol. 33, pp. 1877–1901, 2020.
+6
+Wei 2022
+J. Wei et al., "Chain-of-thought prompting elicits reasoning in large language models," in Proc. NeurIPS, 2022.
+7
+OpenAI 2023
+OpenAI, "GPT-4 Technical Report," arXiv:2303.08774, 2023.
+8
+Bubeck 2023
+S. Bubeck et al., "Sparks of artificial general intelligence: Early experiments with GPT-4," arXiv:2303.12528, 2023.
+9
+OpenAI Function 2023
+OpenAI, "Function Calling and Other API Updates," OpenAI Blog, Jun. 2023. [Online]. Available: https://openai.com/blog/function-calling-and-other-api-updates
+10
+Ellis 1989
+C. A. Ellis and S. J. Gibbs, "Concurrency control in groupware systems," ACM SIGMOD Record, vol. 18, no. 2, pp. 399–407, 1989.
+11
+Shapiro 2011
+M. Shapiro, N. Preguiça, C. Baquero, and M. Zawirski, "Conflict-free replicated data types," in Proc. SSS, pp. 386–400, 2011.
+12
+Kleppmann 2017
+M. Kleppmann and A. R. Beresford, "A conflict-free replicated data type for shared editing on XML," in Proc. IEEE ICDCS, pp. 1–14, 2017.
+13
+Rose 2002
+D. H. Rose and A. Meyer, Teaching Every Student in the Digital Age: Universal Design for Learning. Alexandria, VA: ASCD, 2002.
+14
+Rello 2013
+L. Rello and R. Baeza-Yates, "Good fonts for dyslexia," in Proc. ASSETS, pp. 1–8, 2013.
+15
+Sommerville 2016
+I. Sommerville, Software Engineering, 10th ed. Boston, MA: Pearson, 2016.
+16
+Dennis 2015
+A. Dennis, B. H. Wixom, and D. Tegarden, Systems Analysis and Design: An Object-Oriented Approach with UML, 5th ed. Hoboken, NJ: Wiley, 2015.
+17
+IEEE 1220 1998
+IEEE, "IEEE Standard for Application and Management of the Systems Engineering Process," IEEE Std 1220-1998, 1998.
+18
+Microsoft Azure OpenAI 2024
+Microsoft, "Azure OpenAI Service Documentation," Microsoft Docs, 2024. [Online]. Available: https://learn.microsoft.com/en-us/azure/ai-services/openai/
+19
+Microsoft Doc Intelligence 2024
+Microsoft, "Azure AI Document Intelligence Documentation," Microsoft Docs, 2024. [Online]. Available: https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/
+20
+NIST 2007
+NIST, "Guide to Storage Encryption Technologies for End User Devices," NIST SP 800-111, 2007.
+21
+Vaswani 2017
+A. Vaswani et al., "Attention is all you need," in Proc. NeurIPS, vol. 30, pp. 5998–6008, 2017.
+22
+W3C MathML 2014
+D. Carlisle, P. Ion, and R. Miner, "Mathematical Markup Language (MathML) Version 3.0," W3C Recommendation, 2014. [Online]. Available: https://www.w3.org/TR/MathML3/
+
+Step 19 — Appendices
+Appendix A — API Endpoints: Full table: Method | Path | Auth | Request Body | Response | Description (25+ endpoints from actual route files).
+Appendix B — Sample AI Prompts (with annotations):
+    1. Noversa Chat SYSTEM_PROMPT DECISION TABLE excerpt (real text from openai.ts lines 111–437) with annotations explaining the [TOOL_READY] and [OPTIONS] protocols
+    2. NovaTeX AI system prompt (LaTeX expert + full document context injection from latex.ts)
+    3. Pebble system prompt excerpt — 12-block calm rules + ###ACTIONS syntax (real text from chat_service.py lines 105–157 + 181–237)
+Appendix C — Database ER Diagram: Uses the same fig-7-1-er-diagram.png file as Chapter 7. Opens with the sentence: "The Entity-Relationship diagram below is reproduced from Chapter 7 (Figure 7.1) for reference convenience." Full diagram with all 8 tables, all columns, types, PK (gold star), FK (teal arrows), cardinality — full-page width.
+Appendix D — Visual User Manual: How to Compress a PDF with Noversa Chat: Step-by-step guide with an actual screenshot at every step:
+    1. Screenshot manual-step1.jpg — "Open Noversa Chat and start a new conversation"
+    2. Screenshot manual-step2.jpg — "Type your request in natural language: 'compress this PDF'"
+    3. Screenshot manual-step3.jpg — "Upload your PDF file when prompted"
+    4. Screenshot manual-step4.jpg — "The AI confirms intent and shows the action button"
+    5. Screenshot manual-step5.jpg — "Processing — the AI works on your file"
+    6. Screenshot manual-step6.jpg — "Download your compressed file — size comparison shown" Each screenshot is 8cm wide, centered, with a numbered caption below it.
+Appendix E — Glossary: 20 terms: AES, API, bcrypt, CRDT, DFD, Framer Motion, GPT, HCI, JWT, LLM, NLP, OCR, OMML, RBAC, SDLC, SSE, TTS, UAT, UDL, Yjs, Zod.
+
+Step 20 — Final Assembly & Verification
+Run the script end-to-end. Verify: .docx opens without errors in LibreOffice Writer; all 50+ figures appear in List of Figures with correct page numbers; all 18+ tables in List of Tables; Arabic Abstract is RTL; logos and title subtitle appear correctly on cover page ("Noversa AI" bold Navy + subtitle Teal); ISSC stamp on Acknowledgment; all 14 chapters each start on their own page with their own H1; Chapter 12 (Testing) and Chapter 13 (Results) are never merged; no placeholder text remains.
+
+Relevant files
+    • scripts/package.json
+    • attached_assets/Untitled_design_(22)_1779996546258.png
+    • attached_assets/Untitled_design_(23)_1779996546259.png
+    • attached_assets/logoRBI_inhanced_1779996570286.png
+    • artifacts/api-server/src/routes/openai.ts:111-437
+    • artifacts/api-server/src/lib/yjs-server.ts
+    • artifacts/api-server/src/lib/pdf-processor.ts
+    • artifacts/noversa-latex/src/pages/editor.tsx:154-500
+    • artifacts/noversa-latex/src/components/ui/sidebar.tsx
+    • artifacts/clarity-backend/chat_service.py
+    • artifacts/clarity-backend/ai_service.py
+    • artifacts/clarity-backend/doc_intelligence.py
+    • artifacts/clarity-backend/main.py
+    • lib/db/src/schema/
+    • artifacts/api-server/package.json
+    • artifacts/pdf-assistant/package.json
+    • artifacts/noversa-latex/package.json
+    • artifacts/clarity-frontend/package.json
+    • artifacts/noversa-mobile/package.json
+    • 

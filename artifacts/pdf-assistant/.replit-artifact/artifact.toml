@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AI PDF Assistant"
+version = "1.0.0"
+id = "artifacts/pdf-assistant"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21220
+
+[services.development]
+run = "pnpm --filter @workspace/pdf-assistant run dev"
+
+[services.production]
+build = [ "bash", "-c", "pnpm --filter @workspace/pdf-assistant run build && bash scripts/deploy-cleanup.sh" ]
+publicDir = "artifacts/pdf-assistant/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21220"
+BASE_PATH = "/"

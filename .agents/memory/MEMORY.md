@@ -1,0 +1,1 @@
+- [pdf-lib ignores EXIF orientation](pdf-lib-exif.md) — embedJpg/embedPng don't honor EXIF; normalize with `sharp(buf).rotate()` before embedding or phone photos come out sideways.

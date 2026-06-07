@@ -1,0 +1,37 @@
+uploads = []
+
+[[generated]]
+id = "qdyi7gAFCo6u8_aklDG0T"
+uri = "file://artifacts/noversa-mobile/assets/images/icon.png"
+type = "image"
+title = "noversa mobile app icon"
+
+[[generated]]
+id = "2lqy1FbzwsVGhXSGau9GG"
+uri = "file://artifacts/pdf-assistant/public/images/hero-illustration.png"
+type = "image"
+title = "hero AI document illustration"
+
+[[outputs]]
+id = "_U8wNo1eHitzdht-j7WbH"
+uri = "file://thesis-output/Noversa_AI_Thesis.docx"
+type = "word_document"
+title = "Noversa_AI_Thesis.docx — 8.61 MB (فهرس الأشكال والجداول بالصفحات)"
+
+[[outputs]]
+id = "uAWWNN_nsWvGCk7_1du8K"
+uri = "file://thesis-output/Noversa_AI_Thesis.pdf"
+type = "pdf"
+title = "Noversa AI — Graduation Thesis (PDF)"
+
+[[outputs]]
+id = "uBmZ6s058vZo6TeXOGStz"
+uri = "file://scripts/output/Noversa_Report.docx"
+type = "word_document"
+title = "تقرير Noversa — صور 1920×1080 HD"
+
+[[outputs]]
+id = "udsMf2i79lPAagu8G7XuE"
+uri = "file://scripts/thesis-output/Noversa_AI_Thesis_HD.docx"
+type = "word_document"
+title = "Noversa AI — رسالة التخرج بمخططات كبيرة واضحة"

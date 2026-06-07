@@ -1,0 +1,74 @@
+Fix black screen when switching sidebar tabs
+What & Why
+
+When the user clicks between sidebar items in the authenticated app (e.g. Tools → Assistant, or Tools → Analytics), the whole viewport — including the sidebar — goes black for a noticeable moment, and the Analytics/Dashboard route in particular can stay black. This is jarring and makes the app feel broken. Fix the route transition so navigation is smooth and the sidebar never disappears, and make sure /dashboard always renders.
+Done looks like
+
+    Clicking any sidebar item (Assistant, Analytics, Tools, History, Settings, My Files) from any other sidebar item swaps the main content with a smooth fade — no full‑viewport black flash, and the sidebar stays visible the entire time.
+    Navigating to /dashboard (Analytics) reliably shows the Analytics page with its tabs and stats; it never gets stuck on a blank/black screen.
+    RTL (Arabic) layout behaves the same as LTR — no regressions when dir="rtl".
+    Works for both fresh navigation and back/forward browser buttons.
+
+Out of scope
+
+    Redesigning the sidebar or dashboard.
+    Changing what data the dashboard shows.
+    Animation polish beyond making the transition not‑broken (no new page‑transition choreography).
+
+Steps
+
+    Reproduce and diagnose the black flash. Click between sidebar items and confirm the cause. The leading suspect is the top‑level page transition in App.tsx: an AnimatePresence mode="sync" wraps a single motion.div keyed on location with position: absolute; inset: 0. While the old page is exiting (opacity → 0) and the new page is entering (opacity → 0 → 1), both layers are briefly near‑transparent over the root bg-background — and because each page renders its own AppLayout (with sidebar), the sidebar is part of the fading layer and disappears too. Confirm via DevTools that both motion layers are mounted with low opacity at the moment of the flash.
+
+    Stop the sidebar from participating in the page fade. Lift AppLayout (sidebar + shell) out of the per‑route transition so it renders once and stays mounted; only the inner page content should cross‑fade. Either (a) render AppLayout above the Switch for all authenticated routes and have those page components return just their content, or (b) keep AppLayout per‑page but move the AnimatePresence/motion.div inside AppLayout's content slot so the sidebar is outside the animated layer. Pick whichever is least invasive given the current page structure; the constraint is that the sidebar element is never inside the fading subtree.
+
+    Fix the cross‑fade itself so there's no black gap. Switch to AnimatePresence mode="wait" (or remove absolute positioning) so the entering page isn't layered on top of an exiting transparent page over the dark background. Keep the transition short (~120–150ms). Verify there's no visible black frame between Tools ↔ Assistant ↔ Analytics ↔ History.
+
+    Make /dashboard resilient. Confirm DashboardPage renders even when the user has no org/teams and when the dashboard/orgs/teams queries are still loading — it should show its skeleton, not a blank page. Add an error boundary (or equivalent guard) around the dashboard content so a thrown render error shows a friendly retry state instead of an empty black viewport.
+
+    Verify on both web breakpoints and RTL. Click through every sidebar item in both LTR and Arabic RTL, and use browser back/forward, to confirm no black flash and that the sidebar stays put.
+
+Relevant files
+
+    artifacts/pdf-assistant/src/App.tsx:44-126
+    artifacts/pdf-assistant/src/components/layout/app-layout.tsx
+    artifacts/pdf-assistant/src/pages/app/dashboard-page.tsx
+    artifacts/pdf-assistant/src/pages/app/chat-page.tsx
+    artifacts/pdf-assistant/src/pages/app/tools-page.tsx
+    artifacts/pdf-assistant/src/pages/app/history-page.tsx
+    artifacts/pdf-assistant/src/pages/app/profile-page.tsx
+    artifacts/pdf-assistant/src/contexts/org-context.tsx
+
+
+#6 - Let users pick which uploaded file to act on with a tap
+What & Why
+
+After uploading multiple files, users now rely on the AI to infer which file they mean. A small file-picker chip in the chat (next to the AI's TOOL_READY summary) that lets the user explicitly select one or more uploaded files before pressing "Run" would make multi-file flows feel less guessy and reduce wrong-file mistakes.
+Done looks like
+
+    When multiple files are uploaded, the TOOL_READY confirmation shows each file as a selectable chip
+    The user can toggle which file(s) the next operation runs on
+    Selecting multiple chips routes through the existing applyToAll fan-out path
+    The choice overrides the AI's params.fileIds / applyToAll
+
+Relevant files
+
+    artifacts/pdf-assistant/src/pages/app/chat-page.tsx (TOOL_READY effect ~L236-360)
+    artifacts/pdf-assistant/src/hooks/use-chat-stream.ts
+    artifacts/api-server/src/routes/openai.ts (SSE TOOL_READY emit ~L611-685)
+
+
+
+#9 - Remember which files were used in past chats so the picker is pre-filled on follow-up requests
+What & Why
+
+The file picker introduced in Task #6 clears its state after each job runs (uploadedFileIds, uploadedFileNames are wiped). If a user sends a follow-up message in the same conversation (e.g. "now rotate it too"), the picker shows no files because the IDs are gone. The app should persist which file IDs were last processed in a given conversation so they appear pre-selected on the next TOOL_READY.
+Done looks like
+
+    After a job is submitted, the last-used file IDs are stored per conversation (either in local state or sessionStorage keyed by conversationId)
+    When TOOL_READY fires and uploadedFileIds is empty, fall back to those stored IDs to populate the picker
+    Picker correctly shows the previously used files with their names
+
+Relevant files
+
+    artifacts/pdf-assistant/src/pages/app/chat-page.tsx (uploadedFileIds / uploadedFileNames clearing logic ~L294-301, toolReady useEffect ~L370-430)
+

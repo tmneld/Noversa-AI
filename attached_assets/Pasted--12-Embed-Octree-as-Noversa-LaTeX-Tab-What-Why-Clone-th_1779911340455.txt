@@ -1,0 +1,50 @@
+#12 - Embed Octree as Noversa LaTeX Tab
+What & Why
+
+Clone the full Octree open-source project (https://github.com/octree-labs/octree) into the workspace as a standalone artifact, rebrand every "Octree" reference to "Noversa" throughout the code and UI, replace Octree's external dependencies (Supabase, Stripe, Vercel AI SDK / Claude) with the existing project infrastructure (PostgreSQL + Drizzle, session auth, Replit-managed OpenAI), then expose the editor in two places: a button in the public landing page navbar (next to "Open Chat") and a tab in the authenticated app sidebar (next to Chat, Tools, History).
+Done looks like
+
+    Octree repo is cloned and running as a new artifact in the monorepo at preview path /latex
+    All visible text, logos, titles, and code references to "Octree" are replaced with "Noversa"
+    Octree's Supabase database calls are replaced with the existing PostgreSQL + Drizzle setup via the existing Express API
+    Octree's Claude / Vercel AI SDK calls are replaced with the existing Replit-managed OpenAI integration
+    Octree's Stripe billing is removed — all features accessible without payment
+    Octree's own auth is replaced using the existing session-based auth (GET /api/auth/me)
+    The public landing page navbar shows a "LaTeX Editor" button next to "Open Chat" that navigates to /latex
+    The authenticated app sidebar shows a "LaTeX Editor" nav item (with FileCode icon) next to Chat, Tools, History
+    The Noversa LaTeX editor loads fully: Monaco editor, AI chat, compile to PDF
+
+Out of scope
+
+    Keeping Supabase, Stripe, or Vercel AI SDK as dependencies
+    Real-time collaboration features that relied on Supabase Realtime
+    Billing or subscription gating
+
+Steps
+
+    Clone Octree — Run git clone https://github.com/octree-labs/octree artifacts/noversa-latex to bring the full project into the monorepo.
+
+    Register as artifact — Add the Noversa LaTeX app as a new artifact with its own workflow and preview path /latex.
+
+    Rebrand Octree → Noversa — Global find-and-replace across all files in artifacts/noversa-latex/ changing "Octree" → "Noversa", "octree" → "noversa", and update logo/favicon assets to use the Noversa N logo already in the project.
+
+    Replace Supabase with existing DB — Swap all Supabase client calls with API calls to the existing Express backend (/api/...). Add new routes for saving/loading LaTeX documents to the existing api-server using PostgreSQL + Drizzle (new latex_documents table: id, userId, title, content, updatedAt).
+
+    Replace AI provider — Swap Vercel AI SDK / Claude calls with the existing Replit-managed OpenAI integration (AI_INTEGRATIONS_OPENAI_BASE_URL + AI_INTEGRATIONS_OPENAI_API_KEY, model gpt-5.2).
+
+    Remove Stripe / replace auth — Strip out Stripe billing checks. Replace Supabase Auth with the existing session-based auth by reading the current user from GET /api/auth/me.
+
+    Landing page navbar — Add a "LaTeX Editor" button to the public landing page top navbar (in artifacts/pdf-assistant/src/pages/landing.tsx or equivalent) positioned next to the existing "Open Chat" button, linking to /latex.
+
+    App sidebar — Add a "LaTeX Editor" nav item with a FileCode icon to NAV_KEYS in artifacts/pdf-assistant/src/components/layout/app-layout.tsx, linking to /latex via the shared proxy.
+
+    Verify end-to-end — Confirm the editor loads, AI chat responds using OpenAI, documents save to PostgreSQL, and both nav entry points work correctly.
+
+Relevant files
+
+    artifacts/pdf-assistant/src/components/layout/app-layout.tsx
+    artifacts/pdf-assistant/src/App.tsx
+    artifacts/api-server/src/index.ts
+    lib/db/src/schema.ts
+    lib/api-spec/openapi.yaml
+    pnpm-workspace.yaml

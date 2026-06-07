@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+gunicorn==21.2.0
+openai
+azure-ai-formrecognizer
+pydantic-settings
+python-multipart
+httpx
+aiohttp
+psycopg2-binary
+pypdf
+python-docx

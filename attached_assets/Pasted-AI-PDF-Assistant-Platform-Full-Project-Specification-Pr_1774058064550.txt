@@ -1,0 +1,692 @@
+AI PDF Assistant Platform — Full Project Specification
+Project Overview
+
+I want to build a modern web platform similar to iLovePDF, but with a major difference: instead of showing users a long list of tools first, the platform should include an AI chat assistant that understands what the user wants, guides them inside the chat, asks for the required file, performs the requested PDF/document operation, and then returns the final result directly in the conversation.
+
+The experience should feel simple, smart, and conversational.
+
+Example:
+
+User says: “Add a password to my PDF.”
+The AI understands that this means Protect PDF.
+The AI replies with a file upload action inside the chat and asks for the password.
+After the user uploads the file and enters the password, the system processes it and returns the protected PDF.
+
+Another example:
+
+User says: “Convert this PDF into PNG images.”
+The AI understands that this means PDF to JPG/PNG conversion.
+The AI asks the user to upload the PDF.
+The system converts the pages into PNG images and returns the result.
+
+The goal is to create an AI-powered PDF tools website where the chat acts as the main interface for guiding the user, understanding intent, and completing document tasks.
+
+Core Idea
+
+This platform should work like a smart assistant for document processing.
+
+Instead of forcing users to manually search for tools, the AI should:
+
+Understand the user’s request in natural language.
+Map the request to the correct tool or workflow.
+Ask for the required file or extra information.
+Trigger the requested operation.
+Return the processed file or files.
+Keep the whole interaction inside a beautiful chat interface.
+
+So the chat becomes the user’s main control center.
+
+Main Features
+1. User Authentication
+
+The website must include a full authentication system.
+
+Required:
+Sign up
+Log in
+Log out
+Forgot password
+Reset password
+Email verification
+Social login optional (Google / Microsoft)
+User account features:
+Profile page
+Change password
+View usage history
+View uploaded files
+Download processed files again
+Subscription / billing page if premium plans are added later
+2. AI Chat Assistant
+
+This is the most important feature.
+
+The user should be able to type requests in plain language such as:
+
+Compress my PDF
+Split this file into separate pages
+Merge these PDFs
+Convert PDF to Word
+Convert PDF pages to PNG
+Add watermark
+Protect with password
+Remove password
+Rotate pages
+Delete page 3
+Extract pages 2 to 5
+Translate this PDF
+OCR this scanned PDF
+Fill the PDF form
+Sign the PDF
+Redact sensitive information
+
+The chat assistant should:
+
+Understand intent
+Recognize synonyms
+Handle spelling mistakes
+Ask follow-up questions only when necessary
+Request file uploads directly in chat
+Request extra input when needed, such as:
+password
+target format
+page range
+watermark text
+output language
+compression level
+signature placement
+OCR language
+Show progress updates
+Deliver the output file inside the chat
+Example chat flow:
+
+User: Protect this PDF with password 123456
+AI: Sure — please upload the PDF file you want to protect.
+User uploads file
+AI: Your file is ready. Download the password-protected PDF below.
+
+3. PDF and Document Tools
+
+The system should support these tools:
+
+Compress
+Compress PDF
+Convert
+PDF Converter
+Translate PDF
+AI Question Generator
+Organize
+Merge PDF
+Split PDF
+Rotate PDF
+Delete PDF Pages
+Extract PDF Pages
+Organize PDF
+View & Edit
+Edit PDF
+PDF Annotator
+PDF Reader
+Number Pages
+Crop PDF
+Redact PDF
+Watermark PDF
+PDF Form Filler
+Share PDF
+Convert from PDF
+PDF to Word
+PDF to Excel
+PDF to PPT
+PDF to JPG / PNG
+Convert to PDF
+Word to PDF
+Excel to PDF
+PPT to PDF
+JPG to PDF
+OCR
+PDF OCR
+Sign
+Sign PDF
+Request Signatures
+More
+Unlock PDF
+Protect PDF
+Flatten PDF
+Scan
+PDF Scanner
+AI Intent Routing System
+
+The AI should act like an intent router.
+
+It must convert user messages into internal tool actions.
+
+Examples:
+“Put password on my PDF” → protect_pdf
+“Remove PDF password” → unlock_pdf
+“Make this PDF smaller” → compress_pdf
+“Turn PDF into images” → pdf_to_png
+“Convert PDF to editable Word” → pdf_to_word
+“Split every page into separate file” → split_pdf
+“Merge these 3 files” → merge_pdf
+“Translate this Arabic PDF to English” → translate_pdf
+“Extract page 4 only” → extract_pages
+“Delete page 2” → delete_pages
+“Add page numbers” → number_pages
+“Add watermark ‘CONFIDENTIAL’” → watermark_pdf
+
+The backend should have an intent classification layer that maps natural language to a defined tool.
+
+System Behavior Requirements
+Chat should support:
+Text input
+File upload inside chat
+Multiple file upload
+Drag and drop
+Upload progress
+Processing progress
+Download result
+Preview result when possible
+Retry failed tasks
+Show clear errors
+File handling:
+Temporary secure file storage
+Auto-delete old files after a defined period
+Virus/malware validation if needed
+File size limits
+Support for PDF, DOCX, XLSX, PPTX, JPG, PNG
+Output handling:
+Single downloadable file
+ZIP download when multiple output files are generated
+Preview before download if possible
+Admin / Dashboard Requirements
+
+Need an admin panel to manage the platform.
+
+Admin features:
+View users
+View tasks processed
+View uploaded files metadata
+View AI requests and logs
+View success/failure rates
+Manage subscriptions and plans
+Manage API keys and provider settings
+Manage file retention policies
+Analytics dashboard
+Error monitoring
+Support tickets / contact requests
+Block abusive users
+Usage limit management
+Azure OpenAI Integration
+
+The chat assistant will use an Azure-hosted model API.
+
+I will provide the Azure API credentials later.
+
+The system must be built in a way that supports:
+
+Azure OpenAI endpoint
+API key storage in environment variables
+Model deployment name configuration
+Ability to switch model versions later
+Secure backend-only API calls
+Streaming chat responses
+Prompt engineering layer for intent detection and tool routing
+Important:
+
+The API key must never be exposed in the frontend.
+All model requests must go through the backend.
+
+Recommended Architecture
+Frontend
+
+A modern responsive web app with premium UI/UX.
+
+Suggested stack:
+
+Next.js
+React
+TypeScript
+Tailwind CSS
+Framer Motion for animations
+shadcn/ui or custom component system
+Upload components with drag-and-drop support
+Backend
+
+Suggested stack:
+
+Node.js with NestJS or Express
+Python microservices optional for PDF processing and OCR-heavy tasks
+REST API or GraphQL
+WebSocket or SSE for real-time processing updates
+Database
+
+Suggested:
+
+PostgreSQL for users, jobs, subscriptions, history
+Redis for queueing, caching, session handling
+Object storage for files:
+AWS S3
+Cloudflare R2
+Azure Blob Storage
+Job Processing
+
+Many PDF operations are background jobs.
+
+Suggested:
+
+BullMQ / RabbitMQ / Celery
+Worker processes for PDF tasks
+Status tracking:
+queued
+processing
+completed
+failed
+PDF Processing Engine
+
+The project should use reliable libraries/services for document processing.
+
+Possible backend tools:
+
+PDF-lib
+qpdf
+Ghostscript
+LibreOffice headless
+ImageMagick
+Poppler
+Tesseract OCR
+PyMuPDF
+pdfplumber
+pikepdf
+Aspose or commercial SDKs if enterprise-grade accuracy is required
+
+The architecture should be modular so every tool is its own service or handler.
+
+Full User Flow
+A. First-time user flow
+User lands on homepage.
+Sees modern hero section with AI PDF assistant.
+User signs up.
+User enters the dashboard/chat workspace.
+AI greets the user and suggests example actions.
+User types request.
+AI detects intent.
+AI asks for upload or extra input.
+User submits file/data.
+System processes task.
+Result is returned with download button.
+Task is saved in history.
+B. Returning user flow
+User logs in.
+Sees recent tasks and quick actions.
+Continues with chat or chooses history item.
+Downloads previous results or runs a new task.
+Chat UX Requirements
+
+The chat should look premium and intelligent.
+
+Chat UI should include:
+Welcome message
+Suggested prompts
+Upload button
+Drag-and-drop area
+Inline cards for tools
+Animated typing indicator
+Progress bars for uploads and processing
+Result cards with download buttons
+Error/retry states
+Mobile-friendly design
+Example suggestions shown in chat:
+Compress my PDF
+Merge 2 PDF files
+Convert PDF to Word
+Translate PDF to English
+Add watermark
+Protect PDF with password
+Design Requirements
+
+I want the platform to have:
+
+Beautiful modern colors
+Strong visual consistency
+High-end SaaS style
+Smooth animations
+Clean dashboard
+Premium feel
+Responsive design for desktop, tablet, and mobile
+Suggested design direction
+Soft gradient backgrounds
+Glassmorphism or subtle elevated cards
+Rounded corners
+Elegant shadows
+Minimal but rich visual hierarchy
+Smooth micro-interactions
+Animated transitions between states
+Interactive upload zones
+Modern icons
+Suggested color palette
+Primary: deep blue or indigo
+Secondary: cyan / sky blue
+Accent: purple or violet
+Success: emerald
+Warning: amber
+Error: rose / red
+Neutral background: light gray / off-white or dark mode variant
+Required modes
+Light mode
+Dark mode
+Pages Required
+Public Pages
+Home page
+Features page
+Pricing page
+About page
+Contact page
+Privacy Policy
+Terms of Service
+FAQ
+Auth Pages
+Sign up
+Log in
+Forgot password
+Reset password
+App Pages
+Dashboard
+AI Chat Workspace
+File History
+Tool Library
+Profile Settings
+Subscription / Billing
+Help Center
+Admin Pages
+Admin dashboard
+Users
+Jobs
+AI logs
+Billing
+Settings
+Analytics
+Homepage Structure
+Hero section
+Headline explaining AI-powered PDF assistant
+Short subheadline
+CTA buttons:
+Start Free
+Try Demo
+Illustration or animation showing chat-to-document workflow
+Sections
+Supported tools
+How it works
+Why use AI chat instead of manual tools
+User testimonials
+Pricing
+FAQ
+Final CTA
+Tool Library Page
+
+Even though chat is the main interface, there should still be a tool library page showing all available tools.
+
+Each tool page should include:
+
+Tool name
+Short description
+CTA to start in chat
+Optional manual mode
+SEO-friendly content
+
+Example:
+“Protect PDF” page → button: Use via AI Chat
+
+AI Prompting Logic
+
+The prompt system should instruct the model to:
+
+Identify user intent
+Never guess when a file is required
+Ask for upload if needed
+Ask for missing parameters only if necessary
+Confirm output type
+Keep replies short, helpful, and action-oriented
+Never expose internal tool logic
+Route user requests to the correct backend action
+Internal flow:
+User message received.
+LLM classifies request.
+Backend validates mapped tool.
+Backend checks required parameters.
+AI asks for missing inputs.
+When all inputs are ready, backend executes task.
+AI returns success/failure response.
+Suggested Intent Schema
+
+Each tool should have:
+
+tool_id
+tool_name
+aliases
+required_inputs
+accepted_file_types
+optional_inputs
+output_type
+handler_name
+Example:
+{
+  "tool_id": "protect_pdf",
+  "tool_name": "Protect PDF",
+  "aliases": ["add password to pdf", "lock pdf", "secure pdf", "put password on pdf"],
+  "required_inputs": ["file", "password"],
+  "accepted_file_types": ["pdf"],
+  "optional_inputs": [],
+  "output_type": "pdf",
+  "handler_name": "handleProtectPdf"
+}
+Security Requirements
+
+This is very important.
+
+Security must include:
+Secure authentication
+Password hashing
+JWT or secure session management
+Rate limiting
+CSRF/XSS protection
+Secure file upload validation
+MIME type validation
+Virus scanning if needed
+Encrypted file storage where necessary
+API keys stored in environment variables
+Audit logs
+Role-based admin access
+HTTPS only
+Temporary signed URLs for file download
+Automatic cleanup of temporary files
+Performance Requirements
+Fast page load
+Efficient file uploads
+Queue-based processing for heavy tasks
+Retry mechanisms for failed jobs
+Good performance for large PDFs
+Scalable architecture
+CDN for static assets
+Lazy loading where needed
+SEO & Marketing Requirements
+
+Even though the app is chat-first, SEO is still important.
+
+Need:
+
+SEO-friendly landing pages for each tool
+Metadata and structured data
+Blog support for content marketing
+Clean URLs
+Fast Core Web Vitals
+Tool comparison pages
+Indexable public pages
+
+Examples:
+
+/compress-pdf
+/merge-pdf
+/pdf-to-word
+/protect-pdf
+
+Each page should funnel users into the AI chat workflow.
+
+Monetization Options
+
+The system should be ready for future monetization.
+
+Possible plans:
+Free plan with daily limits
+Premium monthly subscription
+Pay-per-use option
+Team / business plan
+API access plan in future
+Premium features may include:
+Higher file size limits
+Faster processing
+OCR access
+Bulk processing
+Signature workflows
+History retention
+Advanced AI tools
+Priority queue
+Analytics & Tracking
+
+Need tracking for:
+
+Signups
+Conversion rate
+Tool usage by type
+Most common chat requests
+Failed tool requests
+Upload completion rate
+Processing success rate
+Revenue events
+Retention
+User funnel
+
+Suggested tools:
+
+PostHog
+GA4
+Mixpanel
+Sentry for errors
+Notifications
+
+Optional but recommended:
+
+Email notifications for completed jobs
+Error alerts
+Welcome email
+Password reset email
+Subscription notifications
+File Retention Policy
+
+Should define:
+
+How long uploaded files are kept
+How long outputs are kept
+User history retention
+Auto-delete policy
+User-controlled delete option
+
+Example:
+
+Temporary files auto-delete after 24 hours
+History retained for premium users longer
+MVP Scope
+MVP should include:
+User authentication
+AI chat interface
+Intent detection
+File upload inside chat
+Core PDF tools:
+Compress PDF
+Merge PDF
+Split PDF
+Protect PDF
+Unlock PDF
+PDF to Word
+PDF to JPG/PNG
+JPG to PDF
+Rotate PDF
+Delete pages
+Extract pages
+Watermark PDF
+Task history
+Download results
+Admin dashboard basic version
+Azure OpenAI integration
+Responsive premium UI
+Phase 2 Features
+OCR
+Translate PDF
+AI Question Generator
+Signatures
+PDF form filler
+Redaction
+Share PDF
+Team collaboration
+Billing and subscriptions
+Multi-language interface
+Advanced analytics
+Smart recommendations in chat
+Sample Homepage Copy
+Headline
+
+Your AI Assistant for PDF and Document Tasks
+
+Subheadline
+
+Chat naturally, upload your file, and let the AI handle compression, conversion, editing, protection, OCR, and more — all in one place.
+
+CTA
+
+Start Free
+
+Sample Product Positioning
+
+This platform combines the power of PDF tools websites like iLovePDF with the simplicity of an AI assistant. Users no longer need to search manually for the right tool. They can simply describe what they want in plain language, and the platform takes care of the rest.
+
+Development Deliverables Required
+
+The final project should include:
+
+Product deliverables
+Full responsive website
+Authentication system
+AI chat workspace
+PDF processing engine integration
+Tool routing logic
+Admin panel
+User dashboard
+History system
+Secure file storage
+Download system
+Design deliverables
+UI/UX design system
+Color palette
+Typography system
+Component library
+Animations and transitions
+Mobile responsive layouts
+Dark mode
+Technical deliverables
+Frontend source code
+Backend source code
+Database schema
+API documentation
+Deployment documentation
+Environment variable setup
+Azure API integration setup
+Security best practices
+Error monitoring setup
+Final Goal
+
+The final result should be a polished SaaS web application that feels modern, premium, intelligent, and easy to use.
+
+It should combine:
+
+the usefulness of document tools platforms,
+the simplicity of conversational AI,
+and the premium UX of a modern SaaS product.
+
+The AI should act as a smart assistant that understands what the user wants, guides them to upload the right file, performs the requested action, and delivers the result directly in the chat.

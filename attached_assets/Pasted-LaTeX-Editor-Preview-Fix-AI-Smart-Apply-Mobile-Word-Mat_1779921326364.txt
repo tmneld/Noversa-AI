@@ -1,0 +1,28 @@
+LaTeX Editor: Preview Fix, AI Smart Apply, Mobile, Word Math
+What & Why
+Several issues reported after Task #10 that need fixing in the Noversa LaTeX Editor:
+
+Snippets toolbar removed — user doesn't want it; clutters the toolbar
+LaTeX preview: equation environment error — LaTeX.js throws "Parse error: unknown environment: equation" for \begin{equation}...\end{equation}. Fix by adding KaTeX to the preview iframe so math environments render properly
+AI "Apply" overwrites editor content silently — applyCodeBlock calls editor.setValue(...) with no warning. Should show a small in-chat dialog: "Add to end of document" vs "Replace current content"
+Word export: math becomes [equation] placeholder — equations should export as actual Word OMML equations using the docx library's Math / MathRun API, not placeholder text
+Mobile responsiveness — the editor layout is not usable on phone: toolbar overflows, preview/AI panels don't stack properly, font sizes too small
+Done looks like
+Snippets toolbar and button are gone from the editor
+Compiling a document with \begin{equation}, \begin{align}, $$...$$, $...$ renders the math correctly in the preview (no parse error)
+When the AI generates a LaTeX code block and the user clicks Apply, a two-button choice appears inline in chat: "Append to document" and "Replace document" — and the editor updates accordingly
+Exporting to Word with equations produces .docx with proper OMML math equations (using docx's Math / MathRun) instead of [equation] text
+On a phone screen (≤640px): toolbar collapses to icon-only or wraps gracefully, preview/AI panels stack vertically and toggle via tab bar, font sizes are legible, no horizontal scroll
+Out of scope
+Full LaTeX → OMML equation converter (complex formulas like matrices will use best-effort conversion or a readable fallback)
+Collaborative editing on mobile (Yjs stays but the mobile layout doesn't need a collaborator presence bar)
+PDF export changes
+Steps
+Remove snippets toolbar — Delete all snippets state (showSnippets, insertSnippet), the toolbar toggle button, and the entire snippets panel JSX. Also remove the Snippets ChevronDown/ChevronUp import if unused.
+Fix LaTeX preview (math rendering) — In compilePreview, add KaTeX CDN script + CSS to the iframe HTML. Pre-process the content before passing to LaTeX.js: wrap \begin{equation}...\end{equation}, \begin{align}...\end{align} into \[...\] delimiters as fallback text nodes, then after LaTeX.js renders, call renderMathInElement(document.getElementById('output'), { delimiters: [...] }) so KaTeX picks up $$, $, \[, \] math. Alternatively: pre-strip known unsupported environments from the LaTeX string passed to LaTeX.js and inject KaTeX-rendered math HTML fragments directly in their place.
+AI Apply: "Append vs Replace" dialog — Change applyCodeBlock(content) to extract the code block and show two inline buttons in the AI message UI: "Append to document" (appends a \newpage + the extracted block at the end of the editor) and "Replace document" (existing behavior). No modal — keep it as inline action buttons rendered below the AI message that has a code block.
+Word export: OMML equations — In downloadWord, instead of replacing $...$ and $$...$$ with [math]/[equation], detect math spans and wrap them using docx's Math node with MathRun children for the raw LaTeX string (which Word displays in its equation editor). Handle \begin{equation}...\end{equation} blocks as separate Paragraph nodes containing a Math node. For complex expressions, fall back to italic monospace TextRun rather than [equation] placeholder.
+Mobile layout — Add responsive classes so on sm and below: the top toolbar shows only icon buttons (hide text labels), hide the preview panel by default (add a "Preview" tab at bottom), stack the AI chat below the editor. Use Tailwind breakpoint classes; no new libraries needed.
+Relevant files
+artifacts/noversa-latex/src/pages/editor.tsx
+artifacts/noversa-latex/src/index.css

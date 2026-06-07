@@ -1,0 +1,45 @@
+13.6 Platform Visual Gallery — Responsive Design Evidence
+The following figures document the Noversa AI platform's responsive design across desktop, widescreen, and tablet viewports. All screenshots (Figures 13.4–13.18) were captured from the running deployed system at multiple viewport widths (1280px desktop, 1920px widescreen, 768px tablet) to demonstrate responsive layout behaviour. Public pages and authenticated pages were captured using the Replit-hosted deployment; authenticated screenshots reflect the implemented component structure, colour palette, and typography as rendered in the production environment.
+
+
+
+Figure 13.4: Noversa Chat — Full-Page Landing View (Hero, Features, Stats)
+
+Full-page screenshot at 1280×2400 viewport showing the complete public landing page. The hero section shows the animated headline and chat input, the Features section highlights AI-powered tools, the trust bar displays partner logos (Figma, Linear, Stripe, Vercel, GitHub, Slack), and the statistics section shows platform metrics: 50K+ Documents Processed, 25+ AI Tools, 99.9% Uptime, <2s Average Processing.
+
+
+
+Figure 13.5: Noversa Chat — Tablet-Responsive Landing Page (768px)
+
+Landing page rendered at 768×1024 (iPad portrait). The navigation collapses to show key actions inline, the hero headline remains legible at reduced size, and the CTA buttons (Try it for free, LaTeX Editor, Noversa CalmFlow) stack cleanly. The layout demonstrates mobile-first responsive design with Tailwind CSS breakpoints.
+
+
+
+Figure 13.6: Noversa Chat — Registration Page (1920px Wide View)
+
+Registration page at full 1920×1080 widescreen. The split-panel layout shows the form on the left (Full Name, Email, Password, Create Account CTA) and an animated 3D document visualization on the right with Arabic-language feature highlights. Demonstrates the bilingual (AR/EN) registration experience with visual appeal at large viewports.
+
+
+
+Figure 13.7: Noversa CalmFlow — Home Screen (1440×1080 Wide View)
+
+The authenticated CalmFlow home screen at 1440×1080 viewport. The Pebble AI companion panel fills the main content area; the left sidebar navigation and top action bar scale proportionally with no horizontal overflow. The calm teal/purple palette and generous whitespace are preserved at this wider breakpoint, maintaining UDL compliance.
+
+
+
+Figure 13.8: Noversa LaTeX — Document Library (1920×1080 Wide View)
+
+The authenticated Noversa LaTeX document library at 1920×1080 widescreen. Document cards fill the wider grid without reflow issues; the 'New Document' button and navigation bar remain anchored at the top. The dark-on-dark card design is optimised for prolonged coding sessions, reducing eye strain for academic users.
+
+
+
+Figure 13.9: Noversa Chat — Login Page (1300×900 Viewport)
+
+Noversa Chat login at 1300×900 viewport. The split-panel layout presents the sign-in form on the left and the animated 3D document illustration on the right. The Tailwind responsive utilities ensure all interactive targets meet WCAG 2.1 minimum touch-target size (44px). Arabic testimonials are visible below the illustration.
+
+
+
+Figure 13.10: Noversa LaTeX — Login Page (Tablet 768px)
+
+Noversa LaTeX login at 768×1024 tablet viewport. The card is centered in the dark background with the LaTeX Editor brand mark, form fields at full width, and the Sign In CTA button. Consistent with Figure 13.8 at desktop, demonstrating pixel-perfect responsiveness across breakpoints.
+

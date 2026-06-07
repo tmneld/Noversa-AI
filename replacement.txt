@@ -1,0 +1,49 @@
+            {/* Search + Sort row */}
+            {hasFiles && (
+              <div className="flex items-center gap-1.5 mt-1.5 px-1">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-white/25 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search files…"
+                    className="w-full text-[10px] bg-white/5 border border-white/10 rounded-lg pl-6 pr-6 py-1 text-foreground placeholder:text-white/25 outline-none focus:border-primary/40 focus:bg-white/8 transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className="flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-white/40 hover:text-white/60 hover:bg-white/8 transition-colors"
+                      title={`Sort: ${SORT_LABELS[sortBy]}`}
+                    >
+                      <ArrowUpDown className="w-3 h-3" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40 bg-card border-white/10 text-foreground z-[200]">
+                    {(Object.keys(SORT_LABELS) as SortOption[]).map((opt) => (
+                      <DropdownMenuItem
+                        key={opt}
+                        onClick={() => setSortBy(opt)}
+                        className={`text-xs cursor-pointer gap-2 ${sortBy === opt ? "text-primary bg-primary/10" : ""}`}
+                      >
+                        {SORT_LABELS[opt]}
+                        {sortBy === opt && <Check className="w-3 h-3 ml-auto" />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+
+            {/* Tag filter bar */}
+            {!batchMode && allTags.length > 0 && (
+              <div className="flex items-center gap-1 overflow-x-auto pb-1 mt-1.5 px-1 scrollbar-none">

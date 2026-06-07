@@ -1,0 +1,58 @@
+Clone Clarity Mode App and Run It on Replit
+What & Why
+Clone https://github.com/dfig777/Cognitive-Load---SHPE-2026-Hackathon into this workspace and make it fully runnable here under the name Clarity Mode. The app has a Python FastAPI backend and a React/Vite frontend. Rather than deleting Azure services outright, the migration uses adapter layers — thin wrapper modules that preserve the original internal API of each Azure service while routing calls to Replit-compatible backends. This prevents import breakage, preserves original logic, and makes each service independently debuggable.
+
+Done looks like
+The full Clarity Mode app runs as two new artifacts: clarity-backend (Python FastAPI, path /clarity-api) and clarity (React frontend, path /clarity)
+The entire UI looks identical to the original repo — every color, animation, layout, font, spacing, and component is preserved exactly as cloned. Zero visual changes.
+Only user-visible text that says "Pebble" is renamed to "Clarity Mode" (page title, welcome heading, etc.) — nothing else in the UI is touched
+The app is fully functional: AI chat, task breakdown, document summarization, and sentence simplification all work
+Document Intelligence uses the real Azure API and preserves the exact output structure the AI pipeline expects
+OpenAI uses Replit-managed integration; streaming and response format are identical to original
+Frontend loads at /clarity and communicates with backend at /clarity-api through the shared proxy without CORS issues
+Out of scope
+Any visual or design changes — do not touch CSS, Tailwind classes, component structure, colors, animations, icons, fonts, or layout. The UI must be a pixel-perfect match to the original.
+Adding new features
+Keeping Azure Blob Storage for production — local /tmp is sufficient for this environment
+Content safety filtering and Azure Monitor telemetry (removed — not needed here)
+Azure Key Vault — secrets are loaded directly from Replit environment variables instead
+Environment Variables Required (already set as Replit secrets)
+AZURE_DOCUMENT_INTELLIGENCE_KEY
+AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT
+AZURE_DOCUMENT_INTELLIGENCE_REGION
+DATABASE_URL — already provisioned
+AI_INTEGRATIONS_OPENAI_BASE_URL — already provisioned
+AI_INTEGRATIONS_OPENAI_API_KEY — already provisioned
+Migration Strategy: Adapter Layers
+Instead of deleting modules and fixing cascading import errors, replace each removed Azure service with a drop-in adapter that has the same function signatures and return types as the original. This means no other file needs to change when a service is swapped.
+
+Steps
+Clone the repo — Run git clone https://github.com/dfig777/Cognitive-Load---SHPE-2026-Hackathon /tmp/pebble-source. Copy backend/ to artifacts/clarity-backend/ and frontend/ to artifacts/clarity-frontend/. Do not commit the cloned source directory.
+
+Rename Pebble → Clarity Mode (text only) — Search-and-replace user-visible strings only: "Pebble" → "Clarity Mode" in page <title>, main headings, and welcome/onboarding messages. Do NOT touch any CSS, class names, component structure, colors, animations, or styling of any kind. Do NOT rename Python module names, file paths, or import statements.
+
+Adapter: Key Vault → env vars — Rewrite keyvault.py (do not delete it) to expose the same get_secret(name) function, but read from os.environ instead of Azure Key Vault. All callers continue to use keyvault.get_secret() unchanged. Remove azure-keyvault-secrets and azure-identity from requirements.txt.
+
+Adapter: Blob Storage → local /tmp — Rewrite blob_service.py to expose the same upload_blob(), download_blob(), delete_blob() interface, but write/read from /tmp/clarity-uploads/. All callers continue using blob_service unchanged. Remove azure-storage-blob from requirements.txt.
+
+Adapter: Content Safety → pass-through — Rewrite content_safety.py to expose the same interface but always return a "safe" result (no filtering). Remove azure-ai-contentsafety from requirements.txt.
+
+Adapter: Monitoring → no-op — Rewrite monitoring.py to expose the same track_event() / track_exception() interface but do nothing. Remove azure-monitor-opentelemetry from requirements.txt.
+
+Adapter: Cosmos DB → PostgreSQL — Rewrite db.py to expose the same async functions (get_session(), save_session(), get_documents(), etc.) but backed by PostgreSQL via psycopg2-binary. On startup, create the equivalent tables with CREATE TABLE IF NOT EXISTS: map each Cosmos collection to a table with a JSONB data column to preserve the flexible document model without rewriting query logic. Add psycopg2-binary to requirements.txt.
+
+Update AI service — In ai_service.py, replace the Azure OpenAI client instantiation with the standard openai client using AI_INTEGRATIONS_OPENAI_BASE_URL as base_url and AI_INTEGRATIONS_OPENAI_API_KEY. Keep all model names, system prompts, streaming logic, and response handling exactly as-is. Verify the streaming SSE format matches what the frontend expects.
+
+Update Document Intelligence — In doc_intelligence.py, replace Key Vault credential lookup with direct reads of AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT and AZURE_DOCUMENT_INTELLIGENCE_KEY from env. Keep all document analysis logic, output normalization, and the exact return structure that ai_service.py and chat_service.py consume — do not change field names or structure.
+
+Register the backend artifact — Create artifacts/clarity-backend/.replit-artifact/artifact.toml for a Python service at path /clarity-api. Start command: gunicorn main:app -w 2 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT. Call createArtifact and verifyAndReplaceArtifactToml.
+
+Set up the React frontend — In artifacts/clarity-frontend/vite.config.js: set base: process.env.BASE_PATH ?? '/clarity', bind dev server to PORT env var, set server.allowedHosts: true. Update all API fetch base URLs in the frontend source to /clarity-api (relative, so the shared proxy handles routing). Run npm install. Do not modify any component files, styles, or assets.
+
+Register the frontend artifact — Create artifacts/clarity-frontend/.replit-artifact/artifact.toml for a web artifact at path /clarity. Call createArtifact and verifyAndReplaceArtifactToml.
+
+Smoke test — Start both workflows. Open /clarity, verify the UI looks identical to the original repo screenshots. Send a chat message, verify AI responds with streaming. Upload a document, verify text extraction and summarization work. Check DB tables were created correctly.
+
+Relevant files
+artifacts/api-server/src/routes/latex.ts (reference: how Replit-managed OpenAI client is initialized)
+artifacts/api-server/src/app.ts (reference: how routes are mounted and the app is structured)

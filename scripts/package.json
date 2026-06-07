@@ -1,0 +1,27 @@
+{
+  "name": "@workspace/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hello": "tsx ./src/hello.ts",
+    "cleanup-expired-shares": "tsx ./src/cleanup-expired-shares.ts",
+    "migrate-clarity-docs": "tsx ./src/migrate-clarity-docs.ts",
+    "generate-thesis": "tsx ./src/generate-thesis.ts",
+    "copy-screenshots": "tsx ./src/copy-screenshots.ts",
+    "generate-screenshots": "tsx ./src/generate-screenshots.ts",
+    "take-screenshots": "tsx ./src/take-screenshots.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@workspace/db": "workspace:*",
+    "docx": "^9.7.0",
+    "drizzle-orm": "catalog:",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "playwright": "^1.60.0",
+    "tsx": "catalog:"
+  }
+}

@@ -1,0 +1,21 @@
+packages:
+  "framer-motion": "For premium smooth animations and page transitions"
+  "react-markdown": "To render markdown in AI chat messages"
+  "remark-gfm": "For markdown tables and formatting in chat"
+  "react-dropzone": "For file drag-and-drop in the chat interface"
+  "date-fns": "For human-readable date formatting in history"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to efficiently merge Tailwind CSS classes"
+
+images:
+  - path: "artifacts/pdf-assistant/public/images/hero-bg.png"
+    description: "Deep indigo and dark blue abstract gradient background with subtle glowing light leaks and modern tech geometric mesh patterns, 8k resolution, highly detailed, premium SaaS aesthetic"
+    aspect_ratio: "16:9"
+  - path: "artifacts/pdf-assistant/public/images/auth-bg.png"
+    description: "Dark moody glassmorphism background with floating abstract 3D shapes representing documents and AI nodes, cinematic lighting, deep purple and teal accents"
+    aspect_ratio: "9:16"
+
+notes:
+  - Assumes API handles session cookies automatically via credentials inclusion
+  - Using generated Orval hooks from @workspace/api-client-react
+  - Chat streaming implemented manually via fetch+ReadableStream since Orval doesn't support SSE natively

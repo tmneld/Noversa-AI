@@ -1,0 +1,15 @@
+Before we start migrating the project, there are a few important technical risks we should be aware of. This is not just a simple rename or environment switch — we are effectively porting an Azure-centric architecture into a Replit-compatible setup.
+
+The first challenge is backend dependencies. Removing services like Key Vault, Blob Storage, Monitoring, and Content Safety may break imports, service calls, or internal module relationships. Some components likely depend on these services indirectly, so deleting them without introducing replacement layers could cause runtime failures or circular dependency issues.
+
+The second major challenge is the database migration from Cosmos DB to PostgreSQL. Cosmos uses a flexible document model, while PostgreSQL is relational and schema-driven. This means we cannot simply swap clients; we will need a mapping layer or equivalent table structure to preserve sessions, tasks, documents, and chat history behavior. Otherwise, state management issues and broken user flows are likely.
+
+Azure Document Intelligence is another area that needs careful handling. Although we plan to keep it, the output format still needs normalization before it reaches the AI pipeline. The app may expect specific structures for extracted text, layout, pages, or sections. If that transformation layer is missing, document summarization, simplification, and task decomposition quality may degrade even if extraction technically succeeds.
+
+The AI service migration also carries risk. Replacing Azure OpenAI with a standard OpenAI client using Replit integrations is feasible, but we need to verify compatibility around model names, streaming responses, and API behavior. The frontend chat experience may depend on a specific response format, and mismatches could result in broken streaming or unstable AI interactions.
+
+Frontend routing and deployment configuration are another likely pain point. Running under `/clarity` and `/clarity-api` requires correct Vite base configuration, proxy handling, API paths, and host settings. If any of these are misconfigured, the UI may load correctly while API communication silently fails due to routing or CORS issues.
+
+Finally, file handling will need adjustments. Replacing blob storage with local `/tmp` storage changes persistence behavior and could introduce issues with uploads, temporary files, concurrent requests, or large documents.
+
+In short, the safest approach is not “delete and replace everything at once.” A better strategy is to migrate incrementally using adapter layers for AI, storage, database, and document services. That reduces breakage risk and makes debugging much more manageable while preserving the original project logic and design.
